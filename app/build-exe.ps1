@@ -12,6 +12,7 @@ try {
   & .\.venv\Scripts\pyinstaller.exe `
       --noconfirm --clean --onefile --windowed `
       --name claimforge-studio `
+      --paths . --collect-submodules claimforge `
       --add-data "eval/cases.json;eval" `
       --version-file app\version_info.txt `
       app\studio.py

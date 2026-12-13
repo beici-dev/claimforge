@@ -18,8 +18,12 @@
 
 ## 3. 与源码许可证的关系
 
-本软件的源码以 Apache-2.0 发布（https://github.com/beici-dev/claimforge）。
-该许可证允许任何人获取、修改并自行构建源码。本协议约束的是**官方构建的安装包**及其更新，
+本软件的源码自 v1.1.0 起以 **AGPL-3.0-or-later** 发布
+（https://github.com/beici-dev/claimforge）；v1.0.x 及更早的发布仍为 Apache-2.0，
+历史条款保留在 `LICENSE-APACHE-2.0`。
+
+AGPL 允许你获取、修改并自行构建源码，但若你把它作为网络服务提供给他人，须按 AGPL 开放相应源码。
+商业授权可免除这一义务，详见 `LICENSING.md`。本协议约束的是**官方构建的安装包**及其更新，
 不改变源码许可证授予你的权利。
 
 ## 4. 试用
