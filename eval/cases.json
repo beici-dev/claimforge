@@ -7,9 +7,12 @@
     "capture.in": {"value": 0.627, "source": "holdout.csv:in_region"},
     "capture.un": {"value": 0.342, "source": "holdout.csv:unseen"},
     "locatability": {"value": 22.5, "source": "locatability.csv:ratio"},
-    "ci": {"value": 0.02, "source": "bootstrap.csv:half_width"}
+    "ci": {"value": 0.02, "source": "bootstrap.csv:half_width"},
+    "ci.lo": {"value": 0.847, "source": "bootstrap.csv:low"},
+    "ci.hi": {"value": 0.902, "source": "bootstrap.csv:high"},
+    "grid": {"value": 0.04, "source": "locatability.csv:cell_degrees"},
+    "delta": {"value": 0.023, "source": "ablation.csv:delta"}
   },
-  "base": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. Capture falls from {{capture.in:.1%}} to {{capture.un:.1%}}.\n",
   "cases": [
     {
       "name": "base_passes",
@@ -31,6 +34,36 @@
       "expect": {"verdict": "PASS", "rules": []}
     },
     {
+      "name": "explicit_interval",
+      "group": "accept",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. The interval is [{{ci.lo:.3f}}, {{ci.hi:.3f}}].\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "locatability_with_grid",
+      "group": "accept",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. Locatability is {{locatability:.1f}} times chance on a {{grid:.2f}}-degree grid.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "prose_without_decimals",
+      "group": "accept",
+      "spec": "# Note\n\nThis paper reports no decimal numbers at all.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "negative_delta_traced",
+      "group": "accept",
+      "spec": "# Note\n\nThe change is -{{delta:.3f}}.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "plural_blocks_counts_as_blocked",
+      "group": "accept",
+      "spec": "# A test paper\n\nA random 5-fold split gives AUC {{auc.random:.3f}}, but folds on {{block:.1f}}-degree blocks give {{auc.blocked:.3f}}.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
       "name": "edited_decimal",
       "group": "reject",
       "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give 0.913.\n",
@@ -40,6 +73,24 @@
       "name": "percent_typo",
       "group": "reject",
       "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. Capture falls to 62.8%.\n",
+      "expect": {"verdict": "REJECT", "rules": ["unexplained_number"]}
+    },
+    {
+      "name": "impossible_percentage",
+      "group": "reject",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. Capture falls to 134.2%.\n",
+      "expect": {"verdict": "REJECT", "rules": ["unexplained_number"]}
+    },
+    {
+      "name": "stale_blocked_value",
+      "group": "reject",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give 0.881.\n",
+      "expect": {"verdict": "REJECT", "rules": ["unexplained_number"]}
+    },
+    {
+      "name": "two_unexplained_numbers",
+      "group": "reject",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give 0.913. Capture falls to 62.8%.\n",
       "expect": {"verdict": "REJECT", "rules": ["unexplained_number"]}
     },
     {
@@ -74,10 +125,22 @@
       "expect": {"verdict": "WARN", "rules": ["symmetric_interval"]}
     },
     {
+      "name": "two_warnings_at_once",
+      "group": "warn",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}} ± {{ci:.2f}}. Locatability is {{locatability:.1f}} times chance.\n",
+      "expect": {"verdict": "WARN", "rules": ["locatability_without_grid", "symmetric_interval"]}
+    },
+    {
       "name": "integer_edit_passes",
       "group": "known-miss",
       "spec": "# A test paper\n\nOn 65009 samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
       "expect": {"verdict": "PASS", "rules": [], "known_miss": "integers are not audited"}
+    },
+    {
+      "name": "year_and_count_pass",
+      "group": "known-miss",
+      "spec": "# A test paper\n\nIn 2026, 65009 samples: random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
+      "expect": {"verdict": "PASS", "rules": [], "known_miss": "years and counts are not audited"}
     }
   ]
 }

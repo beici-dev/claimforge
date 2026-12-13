@@ -109,14 +109,14 @@ and rule it should. It reports three numbers: how many reject cases were caught,
 papers were turned away, and how many failures the gate is known not to catch.
 
 ```
-detection (reject cases caught): 5/5
-false rejects (accept cases):    0/3
-known misses (recorded, not failures): 1
+detection (reject cases caught): 8/8
+false rejects (accept cases):    0/8
+known misses (recorded, not failures): 2
 ```
 
-The known miss is the integer case: `65008` changed to `65009` still compiles, because integers are
-not audited. Recording it as an expected outcome is the point — a harness that only counts its wins
-is a marketing document.
+The known misses are the integer cases: `65008` changed to `65009`, and a year, still compile,
+because integers are not audited. Recording them as expected outcomes is the point — a harness that
+only counts its wins is a marketing document.
 
 The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
 [SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI

@@ -16,7 +16,7 @@ from .audit import Issue
 
 AUC = re.compile(r"\b(?:AUC|auROC|AUROC)\b", re.IGNORECASE)
 RANDOM = re.compile(r"\brandom(?:ly)?\b", re.IGNORECASE)
-BLOCKED = re.compile(r"\b(?:block(?:ed)?|grouped|spatial(?:ly)?|contiguous)\b", re.IGNORECASE)
+BLOCKED = re.compile(r"\b(?:blocks?|blocked|grouped|spatial(?:ly)?|contiguous)\b", re.IGNORECASE)
 GAP = re.compile(r"\bgap\b", re.IGNORECASE)
 SIZE = re.compile(r"\b\d+(?:\.\d+)?\s*[- ]?\s*(?:deg(?:ree)?s?|°|km)\b", re.IGNORECASE)
 LOCATABILITY = re.compile(r"\blocatabilit\w*\b", re.IGNORECASE)
