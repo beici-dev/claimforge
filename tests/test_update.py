@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
-from claimforge.update import check, parse_version
+from claimforge.update import check, parse_version, tag_from_url
 
 
 def test_version_parsing():
     assert parse_version("v1.2.3") == (1, 2, 3)
     assert parse_version("0.1.0") == (0, 1, 0)
     assert parse_version("no digits") is None
+
+
+def test_the_tag_is_read_from_the_redirect_target():
+    assert tag_from_url("https://github.com/beici-dev/claimforge/releases/tag/v0.1.1") == "v0.1.1"
+    assert tag_from_url("https://github.com/beici-dev/claimforge/releases") is None
 
 
 def test_a_newer_release_is_reported():

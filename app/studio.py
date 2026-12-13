@@ -706,7 +706,11 @@ class Studio:
         elif status == "current":
             messagebox.showinfo("检查更新", f"已是最新版本 {result['current']}。")
         elif status == "error":
-            messagebox.showwarning("检查更新", f"检查失败：{result['message']}")
+            if messagebox.askyesno(
+                    "检查更新",
+                    f"无法连接更新服务：{result['message']}\n\n打开 releases 页面手动查看？"):
+                import webbrowser
+                webbrowser.open(result.get("url", "https://github.com/beici-dev/claimforge/releases"))
         else:
             messagebox.showinfo("检查更新", "无法确定版本。")
         self.set_status("更新检查完成")

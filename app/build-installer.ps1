@@ -10,6 +10,9 @@ $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
   # 1. exe
+  Get-Process claimforge-studio -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Milliseconds 500
+  Remove-Item 'dist\claimforge-studio.exe' -Force -ErrorAction SilentlyContinue
   & .\.venv\Scripts\python.exe -m pip install -q --disable-pip-version-check pyinstaller
   & .\.venv\Scripts\pyinstaller.exe `
       --noconfirm --onefile --windowed --name claimforge-studio `
@@ -29,7 +32,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "ISCC exit $LASTEXITCODE" }
 
   # 3. optional signing (needs a real code-signing certificate)
-  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-0.1.0-setup.exe')
+  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-0.1.1-setup.exe')
   if ($CertificateThumbprint) {
     $cert = Get-ChildItem "Cert:\CurrentUser\My\$CertificateThumbprint" -ErrorAction Stop
     foreach ($target in $targets) {
