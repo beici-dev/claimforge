@@ -1,0 +1,12 @@
+{
+  "name": "opencode-claimforge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "claimforge tools for OpenCode: compile a paper, audit its numbers, adopt a draft",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  }
+}

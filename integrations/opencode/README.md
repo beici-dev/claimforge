@@ -1,0 +1,57 @@
+# claimforge as an OpenCode plugin
+
+OpenCode (MIT) is the shell: sessions, models, permissions, command palette, terminal and desktop UI.
+This plugin adds the part a general agent does not have — a compiler that refuses a paper whose
+decimals have no source.
+
+## What it registers
+
+| tool | what it does |
+|---|---|
+| `claimforge_build` | compile `spec.md` against `manifest.json`; returns PASS/WARN/REJECT with line numbers |
+| `claimforge_scan` | build `manifest.json` from result CSV/JSON; refuses a multi-row table without `--key` |
+| `claimforge_adopt` | turn a STORM/GPT-Researcher draft into a spec, slotting every traceable decimal |
+| `claimforge_audit` | audit an already rendered paper without rewriting it |
+| `claimforge_harness` | score the gate itself: detection, false rejects, known misses |
+
+Plus a `/paper` command that states the discipline before the agent starts: numbers are slots, the
+build verdict is the only success signal, and a REJECT is fixed by changing the slot or the
+manifest — never by editing the number.
+
+## Install
+
+The plugin is loaded from the global plugins directory. Point it at this folder:
+
+```powershell
+# where OpenCode looks
+$target = "$env:USERPROFILE\.config\opencode\plugins\claimforge"
+# remove an old copy first, then link this folder (one source of truth)
+cmd /c mklink /J "$target" "<local-path>"
+```
+
+Config changes and plugin files reload live; use `/reload` if a tool does not appear.
+
+## Paths
+
+| variable | default | meaning |
+|---|---|---|
+| `CLAIMFORGE_HOME` | `<local-path>` | repository root; the harness runs `eval/run.py` here |
+| `CLAIMFORGE_CLI` | `<home>\.venv\Scripts\claimforge.exe` | the CLI the tools call |
+| `CLAIMFORGE_PYTHON` | `<home>\.venv\Scripts\python.exe` | interpreter for the harness |
+
+Set them in the environment if the repository lives elsewhere.
+
+## Example
+
+```
+/paper build
+```
+
+The agent calls `claimforge_build`, reads the verdict, and if it is REJECT it names the line and the
+missing source instead of "fixing" the prose.
+
+## Why this shape
+
+The desktop client in `app/studio.py` still works, but a mature shell is a solved problem and a
+better one than a Tk window: OpenCode already has sessions, model selection, permissions, a command
+palette, and a desktop build. claimforge should be a tool inside that shell, not a second shell.
