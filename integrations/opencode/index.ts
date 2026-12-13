@@ -162,6 +162,81 @@ export default Plugin.define({
           return { content: `claimforge audit (exit ${result.code})\n${result.text}` }
         },
       })
+
+      editor.add({
+        name: "forge_init",
+        description:
+          "Lay out the 25-stage research pipeline in a directory: plans/, results/, docs/, paper/, pipeline/, plus PIPELINE.md and the manifest.",
+        input: {
+          type: "object",
+          properties: { directory: { type: "string" } },
+          required: ["directory"],
+          additionalProperties: false,
+        },
+        execute: async (input: any) => {
+          const result = await command(CLI, ["forge", "init", input.directory], input.directory)
+          return { content: `claimforge forge init (exit ${result.code})\n${result.text}` }
+        },
+      })
+
+      editor.add({
+        name: "forge_check",
+        description:
+          "Run the gate on the manuscript (paper/main.tex or spec.md). Writes pipeline/verdict.json. Exit 1 means a decimal has no source; do not continue writing.",
+        input: {
+          type: "object",
+          properties: {
+            directory: { type: "string" },
+            key: { type: "string", description: "Column that names rows of a multi-row CSV when scanning results/." },
+          },
+          additionalProperties: false,
+        },
+        execute: async (input: any) => {
+          const dir = projectDir(input, ctx)
+          const args = ["forge", "check", dir]
+          if (input?.key) args.push("--key", input.key)
+          const result = await command(CLI, args, dir)
+          return {
+            content: `claimforge forge check (exit ${result.code})\n${result.text}`,
+            metadata: { exit: result.code, directory: dir },
+          }
+        },
+      })
+
+      editor.add({
+        name: "forge_stage",
+        description:
+          "Mark one pipeline stage done. Stages from PAPER_OUTLINE onward are gated: without a PASS or WARN from forge_check, the stage is refused.",
+        input: {
+          type: "object",
+          properties: {
+            directory: { type: "string" },
+            stage: { type: "string", description: "Stage id, e.g. TOPIC_INIT or PAPER_DRAFT." },
+          },
+          required: ["stage"],
+          additionalProperties: false,
+        },
+        execute: async (input: any) => {
+          const dir = projectDir(input, ctx)
+          const result = await command(CLI, ["forge", "stage", dir, input.stage], dir)
+          return { content: `claimforge forge stage (exit ${result.code})\n${result.text}` }
+        },
+      })
+
+      editor.add({
+        name: "forge_status",
+        description: "Where the pipeline stands: stages done, the next stage, how many remain, and the last gate verdict.",
+        input: {
+          type: "object",
+          properties: { directory: { type: "string" } },
+          additionalProperties: false,
+        },
+        execute: async (input: any) => {
+          const dir = projectDir(input, ctx)
+          const result = await command(CLI, ["forge", "status", dir], dir)
+          return { content: `claimforge forge status (exit ${result.code})\n${result.text}` }
+        },
+      })
     })
 
     await ctx.command.transform((editor) => {

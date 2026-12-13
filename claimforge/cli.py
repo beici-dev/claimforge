@@ -43,6 +43,19 @@ def main(argv: list[str] | None = None) -> int:
     adopt.add_argument("--emit", help="write the rewritten spec here")
     adopt.add_argument("--json", action="store_true")
 
+    forge = sub.add_parser("forge", help="research pipeline with the gate at every writing stage")
+    forge_sub = forge.add_subparsers(dest="forge_command", required=True)
+    forge_init = forge_sub.add_parser("init", help="lay out the project")
+    forge_init.add_argument("directory")
+    forge_check = forge_sub.add_parser("check", help="run the gate on the manuscript")
+    forge_check.add_argument("directory", nargs="?", default=".")
+    forge_check.add_argument("--key", help="column that names the rows of a multi-row CSV")
+    forge_stage = forge_sub.add_parser("stage", help="mark a stage done (gated stages need a pass)")
+    forge_stage.add_argument("directory")
+    forge_stage.add_argument("stage")
+    forge_status = forge_sub.add_parser("status", help="where the pipeline stands")
+    forge_status.add_argument("directory", nargs="?", default=".")
+
     args = parser.parse_args(argv)
 
     try:
@@ -88,6 +101,31 @@ def main(argv: list[str] | None = None) -> int:
                 pathlib.Path(args.emit).write_text(rewrite(draft, findings), encoding="utf-8")
                 print(f"-> {args.emit}")
             return 0 if counts[UNMATCHED] == 0 else 1
+
+        if args.command == "forge":
+            from . import forge as forge_module
+            if args.forge_command == "init":
+                path = forge_module.init_project(args.directory)
+                print(f"-> {path}（25 个阶段，见 PIPELINE.md）")
+                return 0
+            if args.forge_command == "check":
+                record = forge_module.check(args.directory, key=args.key)
+                print(json.dumps({k: record[k] for k in ("verdict", "numbers", "claims")},
+                                 ensure_ascii=False, indent=2))
+                for issue in record["issues"]:
+                    print(f"  [{issue['severity']}] {issue['rule']} 第 {issue['line']} 行：{issue['detail']}")
+                return 0 if record["verdict"] != "REJECT" else 1
+            if args.forge_command == "stage":
+                try:
+                    state = forge_module.advance(args.directory, args.stage)
+                except forge_module.ForgeError as exc:
+                    print(str(exc), file=sys.stderr)
+                    return 1
+                print(f"{args.stage} 已记录（共 {len(state['done'])} 个阶段）")
+                return 0
+            summary = forge_module.status(args.directory)
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 0
 
         record = audit_text(pathlib.Path(args.text_file).read_text(encoding="utf-8"),
                             args.manifest, allowlist=args.allowlist)

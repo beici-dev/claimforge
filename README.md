@@ -142,6 +142,21 @@ claimforge adopt report.md -m manifest.json --emit spec.md
 
 See [docs/integrations.md](docs/integrations.md) for the contract and the licence of each project.
 
+## Pipeline (forge): process inside, gate outside
+
+`claimforge forge` lays out a 25-stage research pipeline in the shape AutoPaperBot (MIT) describes,
+and refuses to close a writing stage while the manuscript contains a decimal that no result file
+supports.
+
+```console
+claimforge forge init paper-project
+cd paper-project
+claimforge forge check .        # scan results/ → audit the manuscript → verdict
+claimforge forge stage . PAPER_DRAFT   # refused without PASS or WARN
+```
+
+Stages from `PAPER_OUTLINE` onward are gated. See [docs/forge.md](docs/forge.md).
+
 ## OpenCode plugin (recommended shell)
 
 OpenCode is MIT and already has the mature shell: sessions, models, permissions, command palette,
@@ -166,7 +181,7 @@ code was copied.
 
 ## Status
 
-v1.2.1 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
+v1.3.0 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
 harness with a window and a badge, CI on 3.10–3.12.
 
 Known limits, in order of how much they matter:
@@ -178,6 +193,6 @@ Known limits, in order of how much they matter:
 
 ## Licence
 
-AGPL-3.0-or-later from v1.2.1. Releases up to v1.0.x stay Apache-2.0; that text is kept in
+AGPL-3.0-or-later from v1.3.0. Releases up to v1.0.x stay Apache-2.0; that text is kept in
 `LICENSE-APACHE-2.0`. A commercial licence without the AGPL network clause is available — see
 [LICENSING.md](LICENSING.md).
