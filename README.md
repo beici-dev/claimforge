@@ -153,7 +153,7 @@ code was copied.
 
 ## Status
 
-v0.1.1 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
+v1.0.0 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
 harness with a window and a badge, CI on 3.10–3.12.
 
 Known limits, in order of how much they matter:

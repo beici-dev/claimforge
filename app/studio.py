@@ -19,6 +19,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from claimforge import __version__, manifest as manifest_module  # noqa: E402
+from claimforge import licensing  # noqa: E402
 from claimforge.adopt import AMBIGUOUS, MATCHED, UNMATCHED, analyze, rewrite, summary  # noqa: E402
 from claimforge.audit import load_allowlist  # noqa: E402
 from claimforge.build import build as build_paper  # noqa: E402
@@ -91,6 +92,11 @@ class Studio:
         self.dirty = False
         self.last_build: dict | None = None
         self.settings = Settings.load()
+        self.license = licensing.state(self.settings)
+        try:
+            self.settings.save()
+        except OSError:
+            pass
 
         root.title(APP_NAME)
         root.geometry(self.settings.geometry or "1280x780")
@@ -158,6 +164,7 @@ class Studio:
 
         help_menu = tk.Menu(menu, tearoff=0)
         help_menu.add_command(label="快捷键", accelerator="F1", command=self.show_help)
+        help_menu.add_command(label="激活许可证…", command=self.activate_license)
         help_menu.add_command(label="检查更新…", command=self.check_updates)
         help_menu.add_command(label="关于", command=self._about)
         menu.add_cascade(label="帮助", menu=help_menu)
@@ -174,7 +181,6 @@ class Studio:
                 label=path, command=lambda p=path: self.open_project(Project(p)))
         self.recent_menu.add_separator()
         self.recent_menu.add_command(label="清除记录", command=self.clear_recent)
-
     def clear_recent(self) -> None:
         self.settings.recent = []
         self.settings.save()
@@ -197,6 +203,11 @@ class Studio:
         self.harness_button.pack(side="left", padx=8)
         self.verdict = tk.Label(bar, text="尚未构建", bg=BG, fg=MUTED, font=UI_FONT)
         self.verdict.pack(side="right")
+
+        self.license_label = tk.Label(self.root, text="", bg=BG, fg=MUTED, anchor="w",
+                                      font=("Microsoft YaHei UI", 8))
+        self.license_label.pack(fill="x", padx=14)
+        self._refresh_license()
 
     def _build_body(self) -> None:
         body = tk.PanedWindow(self.root, orient="horizontal", bg=BG, sashwidth=6)
@@ -403,7 +414,7 @@ class Studio:
             self.entries = {}
             messagebox.showerror("清单文件", str(exc))
         self.refresh_numbers()
-        self.build_button.config(state="normal")
+        self._refresh_license()
         self.verdict.config(text="就绪", fg=MUTED)
         self.preview_set("")
         self.issues_set("")
@@ -549,6 +560,11 @@ class Studio:
 
     def build(self) -> None:
         if not self.project:
+            return
+        if self.license["state"] == "expired":
+            messagebox.showwarning(
+                "试用已结束",
+                "构建功能在试用结束后停用。\n请通过「帮助 → 激活许可证…」输入许可证。")
             return
         self._save_if_dirty()
         self.build_button.config(state="disabled")
@@ -715,6 +731,68 @@ class Studio:
             messagebox.showinfo("检查更新", "无法确定版本。")
         self.set_status("更新检查完成")
 
+    # -- 许可 ----------------------------------------------------------
+
+    def _refresh_license(self) -> None:
+        state = self.license
+        if state["state"] == "licensed":
+            text = f"已授权 · {state.get('tier', 'personal')}"
+            if state.get("email"):
+                text += f" · {state['email']}"
+            colour, can_build = GREEN, True
+        elif state["state"] == "trial":
+            text = f"试用中 · 剩余 {state.get('days_left', 0)} 天"
+            colour, can_build = AMBER, True
+        else:
+            text = "试用已结束 · 构建已停用（帮助 → 激活许可证…）"
+            colour, can_build = RED, False
+        if state.get("rollback"):
+            text += " · 检测到系统时间回拨"
+        if hasattr(self, "license_label"):
+            self.license_label.config(text=text, fg=colour)
+        if hasattr(self, "build_button"):
+            self.build_button.config(state="normal" if can_build and self.project else "disabled")
+
+    def activate_license(self) -> None:
+        dialog = tk.Toplevel(self.root)
+        dialog.title("激活许可证")
+        dialog.configure(bg=PANEL)
+        dialog.transient(self.root)
+        dialog.grab_set()
+        tk.Label(dialog, text="粘贴许可证串（CF1.…）：", bg=PANEL, fg=FG,
+                 font=UI_FONT).pack(anchor="w", padx=12, pady=(12, 4))
+        text = tk.Text(dialog, width=72, height=5, font=(MONO, 9), bg="#0d1117", fg=FG,
+                       insertbackground=FG, wrap="char")
+        text.pack(padx=12)
+        outcome: dict = {}
+
+        def accept() -> None:
+            token = text.get("1.0", "end-1c").strip()
+            info = licensing.verify(token)
+            if not info:
+                messagebox.showerror("激活许可证", "许可证无效或已损坏。", parent=dialog)
+                return
+            self.settings.license_key = token
+            try:
+                self.settings.save()
+            except OSError as exc:
+                messagebox.showerror("激活许可证", f"无法保存：{exc}", parent=dialog)
+                return
+            self.license = licensing.state(self.settings)
+            outcome["ok"] = True
+            dialog.destroy()
+
+        buttons = tk.Frame(dialog, bg=PANEL)
+        buttons.pack(pady=10)
+        tk.Button(buttons, text="激活", command=accept, width=10,
+                  font=UI_FONT).pack(side="left", padx=4)
+        tk.Button(buttons, text="取消", command=dialog.destroy, width=10,
+                  font=UI_FONT).pack(side="left")
+        self.root.wait_window(dialog)
+        if outcome.get("ok"):
+            self._refresh_license()
+            messagebox.showinfo("激活许可证", "已激活，感谢支持。")
+
     # -- 帮助 ----------------------------------------------------------
 
     def show_help(self) -> None:
@@ -730,10 +808,18 @@ class Studio:
             "数字只能来自左侧的清单，否则构建会拒绝出稿。")
 
     def _about(self) -> None:
+        state = self.license
+        if state["state"] == "licensed":
+            licence = f"已授权（{state.get('tier', 'personal')}）"
+        elif state["state"] == "trial":
+            licence = f"试用，剩余 {state.get('days_left', 0)} 天"
+        else:
+            licence = "试用已结束"
         messagebox.showinfo(
             APP_NAME,
             f"{APP_NAME} {__version__}\n\n"
             "带闸门的论文编译器：每个小数都必须来自清单。\n"
+            f"许可：{licence}\n"
             f"日志：{LOG_FILE}\n"
             f"设置：{APP_DIR}")
 
