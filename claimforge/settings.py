@@ -21,6 +21,9 @@ class Settings:
     font_size: int = 11
     autosave_seconds: int = 30
     geometry: str | None = None
+    first_run: str | None = None
+    last_seen: str | None = None
+    license_key: str | None = None
 
     def add_recent(self, path: str | pathlib.Path) -> None:
         value = str(pathlib.Path(path))
