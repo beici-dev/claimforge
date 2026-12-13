@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The number audit: every decimal in the rendered paper must exist in the manifest.
+
+The comparison is by formatted string, not by float equality, because the renderer uses `format`
+and the audit must judge exactly the digits a reader will see.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from .manifest import Entry
+
+DECIMAL = re.compile(r"(?<![\d.])(\d+\.\d{1,4})(?![\d])")
+PRECISIONS = (1, 2, 3, 4)
+
+
+@dataclass(frozen=True)
+class Issue:
+    rule: str
+    severity: str  # REJECT | WARN
+    line: int
+    detail: str
+
+
+def known_digits(entries: dict[str, Entry]) -> set[str]:
+    """Every string a stored value can legitimately print as, at one to four decimals.
+
+    A result stored as a proportion and written as a percentage is the same number, so both forms
+    are registered; without that, every percentage in a paper would look unexplained.
+    """
+    digits: set[str] = set()
+    for entry in entries.values():
+        for places in PRECISIONS:
+            digits.add(format(entry.value, f".{places}f"))
+            digits.add(format(entry.value * 100.0, f".{places}f"))
+    return digits
+
+
+def load_allowlist(path: str | None) -> dict[str, str]:
+    """Numbers derived in prose, with the reason they are exempt."""
+    if not path:
+        return {}
+    allowed: dict[str, str] = {}
+    for line in open(path, encoding="utf-8"):
+        body = line.split("#", 1)[0].strip()
+        if body:
+            allowed[body] = line.split("#", 1)[1].strip() if "#" in line else ""
+    return allowed
+
+
+def audit_numbers(text: str, entries: dict[str, Entry], allowlist: dict[str, str] | None = None) -> tuple[list[Issue], int]:
+    allowlist = allowlist or {}
+    digits = known_digits(entries)
+    issues: list[Issue] = []
+    checked = 0
+    for match in DECIMAL.finditer(text):
+        token = match.group(1)
+        checked += 1
+        if token in digits or token.lstrip("0") in digits or token in allowlist:
+            continue
+        line = text.count("\n", 0, match.start()) + 1
+        issues.append(Issue("unexplained_number", "REJECT", line,
+                            f"{token} is not in the manifest and not allow-listed"))
+    return issues, checked

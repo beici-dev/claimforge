@@ -1,0 +1,41 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[docx,test]"
+      - name: Tests
+        run: pytest
+      # The demo is the contract: a good paper compiles and a hand-edited number does not.
+      - name: Build the demo paper
+        run: |
+          claimforge build examples/demo/spec.md \
+            -m examples/demo/manifest.json \
+            -o build/demo --allowlist examples/demo/allowlist.txt
+      - name: A tampered number must fail the build
+        run: |
+          sed 's/{{experiment.auc_blocked:.3f}}/0.913/' examples/demo/spec.md > /tmp/tampered.md
+          if claimforge build /tmp/tampered.md -m examples/demo/manifest.json -o build/tampered; then
+            echo "the build accepted a number that is not in the manifest"; exit 1
+          fi
+          test ! -f build/tampered/paper.md
+          test -f build/tampered/paper.rejected.md

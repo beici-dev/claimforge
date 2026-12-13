@@ -1,0 +1,110 @@
+# claimforge
+
+A paper compiler with a gate. A spec may only speak through a manifest of result files, and the
+build refuses to emit a paper when a decimal has no source.
+
+```console
+$ claimforge build examples/demo/spec.md -m examples/demo/manifest.json -o build/demo
+{
+  "verdict": "PASS",
+  "numbers": { "checked": 7, "unexplained": 0 },
+  "claims":  { "checks": 4, "triggered": 0 }
+}
+```
+
+Change one digit by hand and the same command writes `paper.rejected.md` instead of `paper.md`, and
+exits non-zero.
+
+## The problem
+
+Two failure modes make a published number impossible to check after the fact.
+
+**It was typed.** A decimal in a draft can drift from the value that produced it — by a rounding
+step, by a copy from the log of an earlier run, by a correction applied in prose. Nothing in a
+normal toolchain notices.
+
+**It is ambiguous.** On spatially autocorrelated data one run supports several defensible scores
+depending on how the split was drawn. Reporting one of them, without saying which protocol produced
+it, leaves the reader unable to tell 0.931 from 0.881 — both correct, both "the AUC".
+
+`claimforge` treats both as build errors.
+
+## What it does
+
+| command | result |
+|---|---|
+| `claimforge scan results/` | a manifest: one slot per numeric cell, each with its source file |
+| `claimforge build spec.md -m manifest.json` | `paper.md`, `paper.docx`, `paper.audit.json` — or a refusal |
+| `claimforge audit draft.md -m manifest.json` | a verdict for a paper rendered somewhere else |
+
+A spec is markdown with slots:
+
+```markdown
+On {{experiment.n_samples}} samples, random cross-validation reports AUC
+{{experiment.auc_random:.3f}} while grouped folds on {{experiment.block_degrees:.1f}}-degree
+blocks report {{experiment.auc_blocked:.3f}}.
+```
+
+The format spec is Python's, so the digits the renderer writes and the digits the audit checks come
+from the same call and cannot drift apart.
+
+## What it guarantees, and what it does not
+
+| Guaranteed | Not guaranteed |
+|---|---|
+| Every decimal in the output exists in the manifest, at the precision written | That the number is *correct* — only that it is *stored* |
+| A missing slot fails the build before rendering | That integers are checked (years, counts and "25 km" would make that noisy) |
+| A rejected build emits no `paper.md` and no `paper.docx` | That the prose is good, or the method sound |
+| The verdict, sources and generator commit ship beside the paper | That a journal will accept the result |
+
+The honest summary: this proves **provenance**, not **truth**. It is the difference between "the
+number is in the file" and "the file is right".
+
+## The claim audit
+
+`audit_numbers` is domain-neutral. `audit_claims` is a **spatial profile** — it fires on wording that
+is standard in spatial prediction papers:
+
+| rule | severity | caught |
+|---|---|---|
+| `unpaired_random_score` | REJECT | a random split reported with no blocked score anywhere |
+| `gap_without_block_size` | REJECT | two scores and a gap, with no block size in degrees or km |
+| `locatability_without_grid` | WARN | a locatability index quoted without the grid caveat |
+| `symmetric_interval` | WARN | a bounded score given as `± x` instead of `[low, high]` |
+
+Projects outside that domain can call `audit_numbers` alone.
+
+## Design
+
+Three ideas, one file each:
+
+- **`manifest.py`** — the only source of numbers. `scan` reads CSV and JSON cells; nothing else is
+  trusted.
+- **`slots.py`** — `{{name}}` and `{{name:.3f}}`, rendered by `format`, with unknown names failing
+  the build.
+- **`audit.py`** — registers every stored value at one to four decimals, and at ×100 so a proportion
+  may be written as a percentage. Comparison is by formatted string, not float equality, because the
+  reader sees strings.
+
+Comparison by string is the point: `0.917` and `0.9170` are different claims about precision, and a
+compiler should not silently treat them as the same.
+
+## Demo
+
+`examples/demo/` is a three-reference paper built from a one-row CSV. It exists to be broken:
+replace `{{experiment.auc_blocked:.3f}}` with `0.913` and watch the build refuse.
+
+## Status
+
+v0.1.0 — decimals, the spatial claim profile, docx with a verdict stamp, 11 tests, CI on 3.10–3.12.
+
+Known limits, in order of how much they matter:
+
+1. Integers are not audited. A count can still be typed.
+2. The claim profile is one domain.
+3. No LaTeX output; docx is enough for a reviewer, not for a typesetter.
+4. No drafting. The spec is written by a person or a model; this tool decides whether it may ship.
+
+## Licence
+
+Apache-2.0.

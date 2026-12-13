@@ -1,0 +1,2 @@
+auc_random,auc_blocked,n_samples,capture_in_region,capture_unseen,block_degrees
+0.917,0.877,65008,0.627,0.342,1.0

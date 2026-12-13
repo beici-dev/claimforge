@@ -1,0 +1,1 @@
+0.040  # auc_random - auc_blocked, derived in prose
