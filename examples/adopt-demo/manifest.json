@@ -1,0 +1,26 @@
+{
+  "experiment.auc_blocked": {
+    "source": "experiment.csv:auc_blocked",
+    "value": 0.877
+  },
+  "experiment.auc_random": {
+    "source": "experiment.csv:auc_random",
+    "value": 0.917
+  },
+  "experiment.block_degrees": {
+    "source": "experiment.csv:block_degrees",
+    "value": 1.0
+  },
+  "experiment.capture_in": {
+    "source": "experiment.csv:capture_in",
+    "value": 0.627
+  },
+  "experiment.capture_unseen": {
+    "source": "experiment.csv:capture_unseen",
+    "value": 0.342
+  },
+  "experiment.n_samples": {
+    "source": "experiment.csv:n_samples",
+    "value": 65008.0
+  }
+}

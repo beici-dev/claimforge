@@ -158,6 +158,7 @@ class Studio:
 
         help_menu = tk.Menu(menu, tearoff=0)
         help_menu.add_command(label="快捷键", accelerator="F1", command=self.show_help)
+        help_menu.add_command(label="检查更新…", command=self.check_updates)
         help_menu.add_command(label="关于", command=self._about)
         menu.add_cascade(label="帮助", menu=help_menu)
         self.root.config(menu=menu)
@@ -682,6 +683,33 @@ class Studio:
 
     def set_status(self, text: str) -> None:
         self.status.config(text=f"{text}  ·  {datetime.datetime.now():%H:%M:%S}")
+
+    # -- 更新 ----------------------------------------------------------
+
+    def check_updates(self) -> None:
+        self.set_status("正在检查更新…")
+        threading.Thread(target=self._update_worker, daemon=True).start()
+
+    def _update_worker(self) -> None:
+        from claimforge.update import check
+        result = check(__version__)
+        self.root.after(0, lambda: self._update_done(result))
+
+    def _update_done(self, result: dict) -> None:
+        status = result.get("status")
+        if status == "newer":
+            if messagebox.askyesno(
+                    "检查更新",
+                    f"发现新版本 {result['latest']}（当前 {result['current']}）。\n打开下载页？"):
+                import webbrowser
+                webbrowser.open(result["url"])
+        elif status == "current":
+            messagebox.showinfo("检查更新", f"已是最新版本 {result['current']}。")
+        elif status == "error":
+            messagebox.showwarning("检查更新", f"检查失败：{result['message']}")
+        else:
+            messagebox.showinfo("检查更新", "无法确定版本。")
+        self.set_status("更新检查完成")
 
     # -- 帮助 ----------------------------------------------------------
 
