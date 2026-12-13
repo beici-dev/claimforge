@@ -11,7 +11,9 @@
     "ci.lo": {"value": 0.847, "source": "bootstrap.csv:low"},
     "ci.hi": {"value": 0.902, "source": "bootstrap.csv:high"},
     "grid": {"value": 0.04, "source": "locatability.csv:cell_degrees"},
-    "delta": {"value": 0.023, "source": "ablation.csv:delta"}
+    "delta": {"value": 0.023, "source": "ablation.csv:delta"},
+    "p": {"value": 0.9173, "source": "precision.csv:p"},
+    "q": {"value": 0.9167, "source": "precision.csv:q"}
   },
   "cases": [
     {
@@ -131,6 +133,24 @@
       "expect": {"verdict": "WARN", "rules": ["locatability_without_grid", "symmetric_interval"]}
     },
     {
+      "name": "four_decimal_precision",
+      "group": "accept",
+      "spec": "# Note\n\nThe stored value is {{p:.4f}}.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "rounded_to_three_decimals",
+      "group": "accept",
+      "spec": "# Note\n\nThe stored value is {{q:.3f}}.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "temperature_tolerance_not_a_score",
+      "group": "accept",
+      "spec": "# A test paper\n\nSamples were measured to ± 0.02 °C. Grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
+      "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
       "name": "integer_edit_passes",
       "group": "known-miss",
       "spec": "# A test paper\n\nOn 65009 samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
@@ -141,6 +161,13 @@
       "group": "known-miss",
       "spec": "# A test paper\n\nIn 2026, 65009 samples: random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
       "expect": {"verdict": "PASS", "rules": [], "known_miss": "years and counts are not audited"}
+    },
+    {
+      "name": "allowlist_can_hide_a_typo",
+      "group": "known-miss",
+      "spec": "# A test paper\n\nOn {{n}} samples, random cross-validation gives AUC {{auc.random:.3f}}; grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}. The gap is 0.041.\n",
+      "allowlist": "0.041  # believed to be auc.random - auc.blocked\n",
+      "expect": {"verdict": "PASS", "rules": [], "known_miss": "an allow-list entry is trusted, so a wrong derivation passes"}
     }
   ]
 }

@@ -56,11 +56,16 @@ def audit_claims(text: str) -> tuple[list[Issue], int]:
             "locatability depends on the grid used to define a cell; say so or drop the index"))
 
     # 4. An interval written as a point estimate with a bare '±' invites a reader to treat it as
-    #    symmetric, which bootstrap intervals on a bounded score usually are not.
+    #    symmetric, which bootstrap intervals on a bounded score usually are not. Scoped to scores:
+    #    a measurement tolerance ("±0.02 °C") is not a claim about a metric.
     checks += 1
     if "±" in text:
-        issues.append(Issue(
-            "symmetric_interval", "WARN", _line(text, text.index("±")),
-            "use an explicit [low, high] interval for a bounded score"))
+        for match in re.finditer("±", text):
+            window = text[max(0, match.start() - 60):match.start() + 30]
+            if re.search(r"\b(?:AUC|auROC|accuracy|precision|recall|score)\b", window, re.IGNORECASE):
+                issues.append(Issue(
+                    "symmetric_interval", "WARN", _line(text, match.start()),
+                    "use an explicit [low, high] interval for a bounded score"))
+                break
 
     return issues, checks

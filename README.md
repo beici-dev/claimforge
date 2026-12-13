@@ -1,6 +1,7 @@
 # claimforge
 
 [![verify](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml/badge.svg)](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml)
+[![harness](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/beici-dev/claimforge/badges/harness.json)](https://github.com/beici-dev/claimforge/blob/main/docs/calibration.md)
 
 A paper compiler with a gate. A spec may only speak through a manifest of result files, and the
 build refuses to emit a paper when a decimal has no source.
@@ -110,13 +111,21 @@ papers were turned away, and how many failures the gate is known not to catch.
 
 ```
 detection (reject cases caught): 8/8
-false rejects (accept cases):    0/8
-known misses (recorded, not failures): 2
+false rejects (accept cases):    0/11
+known misses (recorded, not failures): 3
 ```
 
-The known misses are the integer cases: `65008` changed to `65009`, and a year, still compile,
-because integers are not audited. Recording them as expected outcomes is the point — a harness that
-only counts its wins is a marketing document.
+There is also a window, `app/harness_app.py`, with the same rows, a details pane and a Run button:
+
+```console
+python app/harness_app.py
+```
+
+The known misses are the integer cases and the allow-list: `65008` changed to `65009`, a year, and a
+wrong derivation excused by hand all still compile. Recording them as expected outcomes is the
+point — a harness that only counts its wins is a marketing document.
+
+Which rule each case pins, and which cases changed a rule, is in [docs/calibration.md](docs/calibration.md).
 
 The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
 [SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI
@@ -129,7 +138,8 @@ code was copied.
 
 ## Status
 
-v0.1.0 — decimals, the spatial claim profile, docx with a verdict stamp, 11 tests, CI on 3.10–3.12.
+v0.1.0 — decimals, the spatial claim profile, docx with a verdict stamp, 14 tests, a 25-case
+harness with a window and a badge, CI on 3.10–3.12.
 
 Known limits, in order of how much they matter:
 

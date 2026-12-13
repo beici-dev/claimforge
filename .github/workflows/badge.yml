@@ -1,0 +1,46 @@
+name: badge
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -e .
+      - name: Score the harness
+        run: |
+          python eval/run.py --json > score.json
+          python - <<'PY'
+          import json
+          summary = json.load(open("score.json"))["summary"]
+          message = (f"{summary['detected']}/{summary['reject']} caught"
+                     f" · {summary['false_rejects']}/{summary['accept']} false rejects")
+          colour = "brightgreen" if summary["verdict"] == "PASS" else "red"
+          json.dump({"schemaVersion": 1, "label": "harness",
+                     "message": message, "color": colour},
+                    open("harness.json", "w"), ensure_ascii=False)
+          PY
+      - name: Publish to the badges branch
+        run: |
+          mkdir public
+          cp harness.json public/harness.json
+          cd public
+          git init -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add harness.json
+          git commit -m "badge: harness score"
+          git push --force \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" \
+            HEAD:badges
