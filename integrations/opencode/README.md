@@ -13,6 +13,10 @@ decimals have no source.
 | `claimforge_adopt` | turn a STORM/GPT-Researcher draft into a spec, slotting every traceable decimal |
 | `claimforge_audit` | audit an already rendered paper without rewriting it |
 | `claimforge_harness` | score the gate itself: detection, false rejects, known misses |
+| `claimforge_forge_init` | lay out the 25-stage pipeline (plans/results/paper/pipeline) |
+| `claimforge_forge_check` | run the gate on the manuscript; writes `pipeline/verdict.json` |
+| `claimforge_forge_stage` | mark a stage done — writing stages are refused without a PASS/WARN |
+| `claimforge_forge_status` | stages done, next stage, last verdict |
 
 Plus a `/paper` command that states the discipline before the agent starts: numbers are slots, the
 build verdict is the only success signal, and a REJECT is fixed by changing the slot or the

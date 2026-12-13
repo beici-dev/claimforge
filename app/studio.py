@@ -11,6 +11,7 @@ import logging
 import logging.handlers
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import threading
@@ -199,6 +200,7 @@ class Studio:
                               padx=18, pady=14, borderwidth=0, highlightthickness=0,
                               selectbackground="#264f78")
         self.editor.bind("<<Modified>>", self._on_modified)
+        self.editor.bind("<Button-1>", self._on_editor_click)
         self.editor.pack(fill="both", expand=True)
 
         review = tk.Frame(self.content, bg=PANEL)
@@ -267,13 +269,14 @@ class Studio:
                                   exportselection=False)
         self.numbers.pack(fill="both", expand=True)
         self._row_slots: list[str] = []
-        self.numbers.bind("<Double-1>", lambda _e: self.edit_entry())
+        self.numbers.bind("<Double-1>", lambda _e: self.insert_slot())
         self.numbers.bind("<<ListboxSelect>>", self._show_source)
 
         foot = tk.Frame(numbers, bg=PANEL)
         foot.pack(fill="x", padx=8, pady=(0, 10))
-        self._flat(foot, "编辑", self.edit_entry, small=True).pack(side="left")
-        self._flat(foot, "删除", self.remove_entry, small=True).pack(side="left", padx=4)
+        self._flat(foot, "插入", self.insert_slot, small=True).pack(side="left")
+        self._flat(foot, "编辑", self.edit_entry, small=True).pack(side="left", padx=4)
+        self._flat(foot, "删除", self.remove_entry, small=True).pack(side="left")
 
         self.paned.add(numbers, minsize=300, width=330)
 
@@ -414,6 +417,7 @@ class Studio:
         self.editor.delete("1.0", "end")
         self.editor.insert("end", text)
         self.editor.edit_modified(False)
+        self._tag_slots()
         try:
             self.entries = project.read_entries()
         except ValueError as exc:
@@ -431,6 +435,7 @@ class Studio:
         self.project.write_spec(self.editor.get("1.0", "end-1c"))
         self.dirty = False
         self.editor.edit_modified(False)
+        self._tag_slots()
         if self.project.autosave.exists():
             try:
                 self.project.autosave.unlink()
@@ -449,6 +454,43 @@ class Studio:
             self.save_spec()
 
     # -- 数字 ----------------------------------------------------------
+
+    SLOT = re.compile(r"\{\{([A-Za-z0-9_.-]+)(?::[^{}]+)?\}\}")
+
+    def _tag_slots(self) -> None:
+        """每个槽位是一个可点的对象：点正文里的槽位，右侧就选中它。"""
+        for tag in self.editor.tag_names():
+            if tag.startswith("slot:"):
+                self.editor.tag_delete(tag)
+        text = self.editor.get("1.0", "end-1c")
+        for match in self.SLOT.finditer(text):
+            tag = "slot:" + match.group(1)
+            self.editor.tag_add(tag, f"1.0+{match.start()}c", f"1.0+{match.end()}c")
+            self.editor.tag_configure(tag, foreground="#79c0ff")
+
+    def _on_editor_click(self, event) -> None:
+        index = self.editor.index(f"@{event.x},{event.y}")
+        for tag in self.editor.tag_names(index):
+            if tag.startswith("slot:"):
+                name = tag[5:]
+                if name in self._row_slots:
+                    position = self._row_slots.index(name)
+                    self.numbers.selection_clear(0, "end")
+                    self.numbers.selection_set(position)
+                    self.numbers.see(position)
+                    self._show_source()
+                    self.set_status(f"{name} · 来自清单")
+                break
+
+    def insert_slot(self) -> None:
+        name = self._selected_slot()
+        if not name:
+            self.set_status("先在右侧选一个数字")
+            return
+        self.editor.insert("insert", "{{" + name + "}}")
+        self.editor.focus_set()
+        self._tag_slots()
+        self.set_status("已插入 " + "{{" + name + "}}")
 
     def _search_focus(self, _event=None) -> None:
         if self.search.get() == "搜索槽位或出处":
@@ -622,6 +664,7 @@ class Studio:
             self.editor.delete("1.0", "end")
             self.editor.insert("end", rewritten)
             self.editor.edit_modified(False)
+            self._tag_slots()
             self.dirty = False
             self.set_status(f"已导入：{counts[MATCHED]} 个数字变成槽位")
 
