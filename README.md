@@ -102,6 +102,31 @@ compiler should not silently treat them as the same.
 `examples/demo/` is a three-reference paper built from a one-row CSV. It exists to be broken:
 replace `{{experiment.auc_blocked:.3f}}` with `0.913` and watch the build refuse.
 
+## Harness
+
+`eval/run.py` runs a corpus of papers through the gate and checks that each one lands on the verdict
+and rule it should. It reports three numbers: how many reject cases were caught, how many good
+papers were turned away, and how many failures the gate is known not to catch.
+
+```
+detection (reject cases caught): 5/5
+false rejects (accept cases):    0/3
+known misses (recorded, not failures): 1
+```
+
+The known miss is the integer case: `65008` changed to `65009` still compiles, because integers are
+not audited. Recording it as an expected outcome is the point — a harness that only counts its wins
+is a marketing document.
+
+The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
+[SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI
+gate. The cases live in `eval/cases.json`; adding one does not require touching the runner, and no
+code was copied.
+
+[lm-evaluation-harness]: https://github.com/EleutherAI/lm-evaluation-harness
+[SWE-bench]: https://github.com/princeton-nlp/SWE-bench
+[promptfoo]: https://github.com/promptfoo/promptfoo
+
 ## Status
 
 v0.1.0 — decimals, the spatial claim profile, docx with a verdict stamp, 11 tests, CI on 3.10–3.12.

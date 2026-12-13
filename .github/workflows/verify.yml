@@ -25,6 +25,8 @@ jobs:
           pip install -e ".[docx,test]"
       - name: Tests
         run: pytest
+      - name: Harness (detection and false-reject rate)
+        run: python eval/run.py
       # The demo is the contract: a good paper compiles and a hand-edited number does not.
       - name: Build the demo paper
         run: |
