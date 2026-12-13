@@ -1,0 +1,9 @@
+Copyright 2026 beici-dev
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Third-party material
+--------------------
+
+No third-party code is vendored. `python-docx` (MIT) is an optional dependency for the docx
+renderer; its copyright remains with its authors.
