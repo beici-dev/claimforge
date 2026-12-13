@@ -1,5 +1,7 @@
 # claimforge
 
+[![verify](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml/badge.svg)](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml)
+
 A paper compiler with a gate. A spec may only speak through a manifest of result files, and the
 build refuses to emit a paper when a decimal has no source.
 
