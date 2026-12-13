@@ -34,8 +34,13 @@ it, leaves the reader unable to tell 0.931 from 0.881 — both correct, both "th
 | command | result |
 |---|---|
 | `claimforge scan results/` | a manifest: one slot per numeric cell, each with its source file |
+| `claimforge scan runs.csv --key seed` | one slot per row of a multi-row table, named by its key |
 | `claimforge build spec.md -m manifest.json` | `paper.md`, `paper.docx`, `paper.audit.json` — or a refusal |
 | `claimforge audit draft.md -m manifest.json` | a verdict for a paper rendered somewhere else |
+
+A one-row CSV is a summary table and scans as `file.column`. A table with several rows is **not**
+scanned without `--key`: naming a slot after a column would keep only the last row and silently
+drop the rest, which is the exact class of failure this tool exists to prevent.
 
 A spec is markdown with slots:
 
@@ -84,7 +89,8 @@ Three ideas, one file each:
   the build.
 - **`audit.py`** — registers every stored value at one to four decimals, and at ×100 so a proportion
   may be written as a percentage. Comparison is by formatted string, not float equality, because the
-  reader sees strings.
+  reader sees strings. URLs, DOIs and `Section 4.12`-style cross-references are blanked first; they
+  are decimals that are not measurements.
 
 Comparison by string is the point: `0.917` and `0.9170` are different claims about precision, and a
 compiler should not silently treat them as the same.

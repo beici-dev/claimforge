@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     scan = sub.add_parser("scan", help="build a manifest from numeric result files")
     scan.add_argument("results")
     scan.add_argument("-o", "--out", default="manifest.json")
+    scan.add_argument("--key", help="column that names the rows of a multi-row CSV")
 
     build = sub.add_parser("build", help="compile a spec into a paper and a verdict")
     build.add_argument("spec")
@@ -37,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "scan":
-            entries = manifest_module.scan(args.results)
+            entries = manifest_module.scan(args.results, key=args.key)
             pathlib.Path(args.out).write_text(manifest_module.as_json(entries), encoding="utf-8")
             print(f"{args.out}: {len(entries)} slots from {args.results}")
             return 0

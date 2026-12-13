@@ -14,6 +14,21 @@ from .manifest import Entry
 DECIMAL = re.compile(r"(?<![\d.])(\d+\.\d{1,4})(?![\d])")
 PRECISIONS = (1, 2, 3, 4)
 
+# Not results: a DOI is a decimal with an opinion, and "Section 4.12" is a cross-reference.
+_NON_RESULT = (
+    re.compile(r"https?://\S+"),
+    re.compile(r"10\.\d{4,}/\S+"),
+    re.compile(r"\bSection \d+(?:\.\d+)*"),
+    re.compile(r"\b(?:Table|Figure) \d+"),
+)
+
+
+def strip_non_results(text: str) -> str:
+    """Blank out the decimals that are not measurements, preserving offsets and line numbers."""
+    for pattern in _NON_RESULT:
+        text = pattern.sub(lambda m: " " * len(m.group(0)), text)
+    return text
+
 
 @dataclass(frozen=True)
 class Issue:
@@ -52,6 +67,7 @@ def load_allowlist(path: str | None) -> dict[str, str]:
 def audit_numbers(text: str, entries: dict[str, Entry], allowlist: dict[str, str] | None = None) -> tuple[list[Issue], int]:
     allowlist = allowlist or {}
     digits = known_digits(entries)
+    text = strip_non_results(text)
     issues: list[Issue] = []
     checked = 0
     for match in DECIMAL.finditer(text):

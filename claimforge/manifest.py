@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import json
 import pathlib
+import re
 from dataclasses import dataclass
 
 
@@ -39,34 +40,54 @@ def load(path: str | pathlib.Path) -> dict[str, Entry]:
     return entries
 
 
-def scan(results_dir: str | pathlib.Path) -> dict[str, Entry]:
+def _slug(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "-", str(value).strip()).strip("-").lower()
+
+
+def scan(results_dir: str | pathlib.Path, key: str | None = None) -> dict[str, Entry]:
     """Build a manifest from every numeric cell in the CSVs and JSON files under a directory.
 
-    Slot names are `<file stem>.<column>`, which is stable enough to write a spec against and
-    boring enough that nobody will mistake it for semantic naming.
+    A one-row CSV is a summary table: a slot per column, named `<file stem>.<column>`.
+
+    A CSV with several rows is not. Naming a slot after a column would keep only the last row and
+    silently drop the rest, so a key column is required: slots become
+    `<file stem>.<key value>.<column>`. Without one, the scan stops and names the files that need it.
     """
     root = pathlib.Path(results_dir)
     entries: dict[str, Entry] = {}
+    ambiguous: list[str] = []
 
     for path in sorted(root.glob("*.csv")):
         with path.open(encoding="utf-8-sig", newline="") as handle:
-            for row in csv.DictReader(handle):
-                for column, cell in row.items():
-                    if column is None or cell in (None, ""):
-                        continue
-                    try:
-                        value = float(cell)
-                    except ValueError:
-                        continue
-                    entries[f"{path.stem}.{column}"] = Entry(value, f"{path.name}:{column}")
+            rows = list(csv.DictReader(handle))
+        if not rows:
+            continue
+        if len(rows) > 1 and key is None:
+            ambiguous.append(path.name)
+            continue
+        if key is not None and len(rows) > 1 and key not in rows[0]:
+            raise ValueError(f"{path.name}: no column {key!r} to key rows by")
+        for row in rows:
+            prefix = path.stem if len(rows) == 1 else f"{path.stem}.{_slug(row[key])}"
+            for column, cell in row.items():
+                if column is None or cell in (None, ""):
+                    continue
+                try:
+                    value = float(cell)
+                except ValueError:
+                    continue
+                entries[f"{prefix}.{column}"] = Entry(value, f"{path.name}:{column}")
+
+    if ambiguous:
+        raise ValueError("multi-row CSV needs --key: " + ", ".join(sorted(ambiguous)))
 
     for path in sorted(root.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             continue
-        for key, value in data.items():
+        for name, value in data.items():
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                entries[f"{path.stem}.{key}"] = Entry(float(value), f"{path.name}:{key}")
+                entries[f"{path.stem}.{name}"] = Entry(float(value), f"{path.name}:{name}")
 
     if not entries:
         raise ValueError(f"{results_dir}: no numeric values found")

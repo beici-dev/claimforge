@@ -77,6 +77,26 @@ def test_locatability_without_the_grid_caveat_warns():
     assert [i.severity for i in issues] == ["WARN"]
 
 
+def test_the_demo_manifest_scans_from_one_row():
+    entries = manifest.scan(DEMO / "results")
+    assert entries["experiment.auc_blocked"].value == 0.877
+    assert entries["experiment.auc_blocked"].source == "experiment.csv:auc_blocked"
+
+
+def test_a_multi_row_csv_without_a_key_is_refused(tmp_path):
+    (tmp_path / "runs.csv").write_text("seed,auc\n0,0.90\n1,0.91\n", encoding="utf-8")
+    with pytest.raises(ValueError) as raised:
+        manifest.scan(tmp_path)
+    assert "needs --key" in str(raised.value)
+
+
+def test_a_multi_row_csv_with_a_key_names_each_row(tmp_path):
+    (tmp_path / "runs.csv").write_text("seed,auc\n0,0.90\n1,0.91\n", encoding="utf-8")
+    entries = manifest.scan(tmp_path, key="seed")
+    assert entries["runs.0.auc"].value == 0.90
+    assert entries["runs.1.auc"].value == 0.91
+
+
 def test_the_demo_paper_compiles_to_pass(tmp_path):
     record = build.build(DEMO / "spec.md", DEMO / "manifest.json", tmp_path,
                          allowlist=str(DEMO / "allowlist.txt"))
