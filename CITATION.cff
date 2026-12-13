@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the archived release."
+title: "claimforge: a paper compiler with a gate"
+authors:
+  - name: "beici-dev"
+version: "0.1.0"
+date-released: "2026-12-14"
+license: Apache-2.0
+url: "https://github.com/beici-dev/claimforge"
+repository-code: "https://github.com/beici-dev/claimforge"
+abstract: >-
+  Compiles a paper from a markdown spec and a manifest of result files, refusing to emit a document
+  when a decimal has no source. Includes a claim audit for spatial prediction papers, a case-based
+  harness, and a desktop client.
+keywords:
+  - reproducibility
+  - provenance
+  - scientific-writing
+  - audit
