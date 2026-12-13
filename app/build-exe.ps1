@@ -13,7 +13,7 @@ try {
       --noconfirm --clean --onefile --windowed `
       --name claimforge-studio `
       --paths . --collect-submodules claimforge `
-      --add-data "eval/cases.json;eval" `
+      --add-data "eval/cases.json;eval" --icon app\icon.ico `
       --version-file app\version_info.txt `
       app\studio.py
   if ($LASTEXITCODE -ne 0) { throw "pyinstaller exit $LASTEXITCODE" }
