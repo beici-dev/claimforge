@@ -3,7 +3,7 @@ message: "If you use this work, please cite the archived release."
 title: "claimforge: a paper compiler with a gate"
 authors:
   - name: "beici-dev"
-version: "1.1.0"
+version: "1.2.0"
 date-released: "2026-12-14"
 license: AGPL-3.0-or-later
 url: "https://github.com/beici-dev/claimforge"
