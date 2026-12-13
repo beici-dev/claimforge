@@ -8,6 +8,8 @@ import pathlib
 import sys
 
 from . import __version__, manifest as manifest_module
+from .adopt import AMBIGUOUS, MATCHED, UNMATCHED, analyze, rewrite, summary
+from .audit import load_allowlist
 from .build import audit_text, build as build_paper
 from .slots import MissingSlots
 
@@ -34,6 +36,13 @@ def main(argv: list[str] | None = None) -> int:
     audit.add_argument("-m", "--manifest", required=True)
     audit.add_argument("--allowlist")
 
+    adopt = sub.add_parser("adopt", help="turn a draft from any generator into a spec")
+    adopt.add_argument("draft")
+    adopt.add_argument("-m", "--manifest", required=True)
+    adopt.add_argument("--allowlist")
+    adopt.add_argument("--emit", help="write the rewritten spec here")
+    adopt.add_argument("--json", action="store_true")
+
     args = parser.parse_args(argv)
 
     try:
@@ -51,6 +60,34 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  [{issue['severity']}] {issue['rule']} line {issue['line']}: {issue['detail']}")
             print(f"-> {args.out}")
             return 0 if record["verdict"] != "REJECT" else 1
+
+        if args.command == "adopt":
+            draft = pathlib.Path(args.draft).read_text(encoding="utf-8")
+            entries = manifest_module.load(args.manifest)
+            findings = analyze(draft, entries, load_allowlist(args.allowlist))
+            counts = summary(findings)
+            if args.json:
+                print(json.dumps({"counts": counts,
+                                  "findings": [f.__dict__ for f in findings]},
+                                 ensure_ascii=False, indent=2))
+            else:
+                for finding in findings:
+                    if finding.kind == MATCHED:
+                        spec = f".{finding.places}{'%' if finding.form == 'percent' else 'f'}"
+                        print(f"  第 {finding.line:>3} 行  {finding.token:>10}  →  "
+                              f"{{{{{finding.slot}:{spec}}}}}")
+                    elif finding.kind == AMBIGUOUS:
+                        print(f"  第 {finding.line:>3} 行  {finding.token:>10}  ~  "
+                              f"多个候选：{finding.reason}")
+                    elif finding.kind == UNMATCHED:
+                        print(f"  第 {finding.line:>3} 行  {finding.token:>10}  ✗  清单里没有")
+                print()
+                print(f"可替换 {counts[MATCHED]} · 有歧义 {counts[AMBIGUOUS]} · "
+                      f"无出处 {counts[UNMATCHED]}")
+            if args.emit:
+                pathlib.Path(args.emit).write_text(rewrite(draft, findings), encoding="utf-8")
+                print(f"-> {args.emit}")
+            return 0 if counts[UNMATCHED] == 0 else 1
 
         record = audit_text(pathlib.Path(args.text_file).read_text(encoding="utf-8"),
                             args.manifest, allowlist=args.allowlist)

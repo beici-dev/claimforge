@@ -2,12 +2,13 @@
 """claimforge studio：论文工作台（桌面客户端）。
 
 一个窗口覆盖整条链路：改正文、管数字、构建、看判决、预览论文、跑自检。
-判定逻辑全部在 claimforge 包里，这里只负责呈现。
+设置、最近项目、自动保存、日志都在这里；判定逻辑全部在 claimforge 包里。
 """
 from __future__ import annotations
 
 import datetime
-import json
+import logging
+import logging.handlers
 import os
 import pathlib
 import sys
@@ -18,14 +19,16 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from claimforge import __version__, manifest as manifest_module  # noqa: E402
+from claimforge.adopt import AMBIGUOUS, MATCHED, UNMATCHED, analyze, rewrite, summary  # noqa: E402
+from claimforge.audit import load_allowlist  # noqa: E402
 from claimforge.build import build as build_paper  # noqa: E402
 from claimforge.harness import run as run_harness  # noqa: E402
 from claimforge.project import Project  # noqa: E402
+from claimforge.settings import APP_DIR, LOG_FILE, Settings  # noqa: E402
 from claimforge.slots import MissingSlots  # noqa: E402
 
 APP_NAME = "claimforge 论文工作台"
-STATE_DIR = pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home())) / "claimforge-studio"
-STATE_FILE = STATE_DIR / "state.json"
+LOG = logging.getLogger("claimforge.studio")
 
 BG = "#101418"
 PANEL = "#171d24"
@@ -37,7 +40,7 @@ AMBER = "#d29922"
 
 UI_FONT = ("Microsoft YaHei UI", 9)
 UI_FONT_BOLD = ("Microsoft YaHei UI", 10, "bold")
-MONO_FONT = ("Consolas", 10)
+MONO = "Consolas"
 
 VERDICT_ZH = {"PASS": "通过", "WARN": "警告", "REJECT": "拒绝"}
 STATUS_ZH = {"ok": "通过", "FAIL": "失败", "known miss": "已知漏检"}
@@ -60,17 +63,37 @@ RULE_DETAIL_ZH = {
 }
 SEVERITY_ZH = {"REJECT": "拒绝", "WARN": "警告"}
 
+_LOGGING_READY = False
+
+
+def setup_logging() -> None:
+    global _LOGGING_READY
+    if _LOGGING_READY:
+        return
+    try:
+        APP_DIR.mkdir(parents=True, exist_ok=True)
+        handler = logging.handlers.RotatingFileHandler(
+            LOG_FILE, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        LOG.addHandler(handler)
+        LOG.setLevel(logging.INFO)
+    except OSError:
+        pass
+    _LOGGING_READY = True
+
 
 class Studio:
     def __init__(self, root: tk.Tk, project: Project | None = None) -> None:
+        setup_logging()
         self.root = root
         self.project: Project | None = None
         self.entries: dict = {}
         self.dirty = False
         self.last_build: dict | None = None
+        self.settings = Settings.load()
 
         root.title(APP_NAME)
-        root.geometry("1280x780")
+        root.geometry(self.settings.geometry or "1280x780")
         root.minsize(980, 620)
         root.configure(bg=BG)
 
@@ -82,39 +105,81 @@ class Studio:
         root.protocol("WM_DELETE_WINDOW", self._on_close)
         root.bind("<Control-s>", lambda _e: self.save_spec())
         root.bind("<Control-b>", lambda _e: self.build())
+        root.bind("<Control-o>", lambda _e: self.choose_project())
+        root.bind("<Control-n>", lambda _e: self.new_project())
+        root.bind("<F1>", lambda _e: self.show_help())
+        root.bind("<Control-plus>", lambda _e: self.change_font(+1))
+        root.bind("<Control-equal>", lambda _e: self.change_font(+1))
+        root.bind("<Control-minus>", lambda _e: self.change_font(-1))
+
+        self._schedule_autosave()
 
         if project is not None:
             self.open_project(project)
         else:
-            last = self._read_state().get("last_project")
+            last = self.settings.last_project
             if last and pathlib.Path(last, "spec.md").exists():
                 self.open_project(Project(last))
             else:
                 self._set_empty_state()
+        self._refresh_recent()
 
-    # -- 界面骨架 ------------------------------------------------------
+    # -- 菜单 ----------------------------------------------------------
 
     def _build_menu(self) -> None:
         menu = tk.Menu(self.root)
-        file_menu = tk.Menu(menu, tearoff=0)
-        file_menu.add_command(label="新建项目…", command=self.new_project)
-        file_menu.add_command(label="打开项目…", command=self.choose_project)
-        file_menu.add_separator()
-        file_menu.add_command(label="保存正文", accelerator="Ctrl+S", command=self.save_spec)
-        file_menu.add_command(label="打开输出目录", command=self.open_output)
-        file_menu.add_separator()
-        file_menu.add_command(label="退出", command=self._on_close)
-        menu.add_cascade(label="文件", menu=file_menu)
+        self.file_menu = tk.Menu(menu, tearoff=0)
+        self.file_menu.add_command(label="新建项目…", accelerator="Ctrl+N", command=self.new_project)
+        self.file_menu.add_command(label="新建示例项目…", command=self.new_demo)
+        self.file_menu.add_command(label="打开项目…", accelerator="Ctrl+O", command=self.choose_project)
+        self.file_menu.add_command(label="导入草稿…", command=self.import_draft)
+        self.recent_menu = tk.Menu(self.file_menu, tearoff=0)
+        self.file_menu.add_cascade(label="最近项目", menu=self.recent_menu)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="保存正文", accelerator="Ctrl+S", command=self.save_spec)
+        self.file_menu.add_command(label="打开输出目录", command=self.open_output)
+        self.file_menu.add_command(label="打开 paper.docx", command=self.open_docx)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="打开日志", command=self.open_log)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="退出", command=self._on_close)
+        menu.add_cascade(label="文件", menu=self.file_menu)
 
         build_menu = tk.Menu(menu, tearoff=0)
         build_menu.add_command(label="构建论文", accelerator="Ctrl+B", command=self.build)
         build_menu.add_command(label="运行自检", command=self.run_harness)
         menu.add_cascade(label="构建", menu=build_menu)
 
+        view_menu = tk.Menu(menu, tearoff=0)
+        view_menu.add_command(label="增大字号  Ctrl++", command=lambda: self.change_font(+1))
+        view_menu.add_command(label="减小字号  Ctrl+-", command=lambda: self.change_font(-1))
+        view_menu.add_command(label="恢复默认字号", command=lambda: self.change_font(0))
+        menu.add_cascade(label="视图", menu=view_menu)
+
         help_menu = tk.Menu(menu, tearoff=0)
+        help_menu.add_command(label="快捷键", accelerator="F1", command=self.show_help)
         help_menu.add_command(label="关于", command=self._about)
         menu.add_cascade(label="帮助", menu=help_menu)
         self.root.config(menu=menu)
+
+    def _refresh_recent(self) -> None:
+        self.recent_menu.delete(0, "end")
+        existing = [p for p in self.settings.recent if pathlib.Path(p, "spec.md").exists()]
+        if not existing:
+            self.recent_menu.add_command(label="（无）", state="disabled")
+            return
+        for path in existing:
+            self.recent_menu.add_command(
+                label=path, command=lambda p=path: self.open_project(Project(p)))
+        self.recent_menu.add_separator()
+        self.recent_menu.add_command(label="清除记录", command=self.clear_recent)
+
+    def clear_recent(self) -> None:
+        self.settings.recent = []
+        self.settings.save()
+        self._refresh_recent()
+
+    # -- 工具栏与主体 --------------------------------------------------
 
     def _build_toolbar(self) -> None:
         bar = tk.Frame(self.root, bg=BG)
@@ -169,17 +234,18 @@ class Studio:
         self.tabs = ttk.Notebook(right)
         self.tabs.pack(fill="both", expand=True)
 
+        editor_font = (MONO, self.settings.font_size)
         self.editor = tk.Text(self.tabs, wrap="word", undo=True, bg=PANEL, fg=FG,
-                              insertbackground=FG, font=MONO_FONT, padx=12, pady=10,
+                              insertbackground=FG, font=editor_font, padx=12, pady=10,
                               borderwidth=0)
         self.editor.bind("<<Modified>>", self._on_modified)
         self.tabs.add(self.editor, text="正文")
 
-        self.preview = tk.Text(self.tabs, wrap="word", bg=PANEL, fg=FG, font=MONO_FONT,
+        self.preview = tk.Text(self.tabs, wrap="word", bg=PANEL, fg=FG, font=editor_font,
                                padx=12, pady=10, borderwidth=0, state="disabled")
         self.tabs.add(self.preview, text="预览")
 
-        self.issues = tk.Text(self.tabs, wrap="word", bg=PANEL, fg=FG, font=MONO_FONT,
+        self.issues = tk.Text(self.tabs, wrap="word", bg=PANEL, fg=FG, font=editor_font,
                               padx=12, pady=10, borderwidth=0, state="disabled")
         self.tabs.add(self.issues, text="问题")
 
@@ -207,23 +273,34 @@ class Studio:
         self.status = tk.Label(self.root, text="", bg=BG, fg=MUTED, anchor="w", font=UI_FONT)
         self.status.pack(fill="x", padx=14, pady=(0, 8))
 
-    # -- 状态 ----------------------------------------------------------
+    # -- 字号与窗口 ----------------------------------------------------
 
-    def _read_state(self) -> dict:
-        try:
-            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
+    def change_font(self, delta: int) -> None:
+        size = 11 if delta == 0 else max(8, min(22, self.settings.font_size + delta))
+        self.settings.font_size = size
+        font = (MONO, size)
+        for widget in (self.editor, self.preview, self.issues):
+            widget.configure(font=font)
+        self.settings.save()
+        self.set_status(f"字号 {size}")
 
-    def _write_state(self) -> None:
-        if not self.project:
-            return
-        try:
-            STATE_DIR.mkdir(parents=True, exist_ok=True)
-            STATE_FILE.write_text(json.dumps({"last_project": str(self.project.root)}, indent=2),
-                                  encoding="utf-8")
-        except OSError:
-            pass
+    # -- 自动保存 ------------------------------------------------------
+
+    def _schedule_autosave(self) -> None:
+        seconds = max(5, int(self.settings.autosave_seconds))
+        self.root.after(seconds * 1000, self._autosave_tick)
+
+    def _autosave_tick(self) -> None:
+        if self.project and self.dirty:
+            try:
+                self.project.autosave.write_text(self.editor.get("1.0", "end-1c"), encoding="utf-8")
+                LOG.info("autosave %s", self.project.autosave)
+                self.set_status("已自动保存草稿")
+            except OSError:
+                LOG.exception("autosave failed")
+        self._schedule_autosave()
+
+    # -- 项目 ----------------------------------------------------------
 
     def _set_empty_state(self) -> None:
         self.project = None
@@ -236,8 +313,6 @@ class Studio:
         self.verdict.config(text="无项目", fg=MUTED)
         self.status.config(text="")
 
-    # -- 项目 ----------------------------------------------------------
-
     def new_project(self) -> None:
         folder = filedialog.askdirectory(title="选择一个空文件夹存放论文项目")
         if not folder:
@@ -248,19 +323,79 @@ class Studio:
             return
         self.open_project(Project.create(root))
 
+    def new_demo(self) -> None:
+        folder = filedialog.askdirectory(title="选择文件夹存放示例项目")
+        if folder:
+            self.open_project(Project.create_demo(pathlib.Path(folder) / "示例论文"))
+
     def choose_project(self) -> None:
         folder = filedialog.askdirectory(title="打开 claimforge 项目")
         if folder:
             self.open_project(Project(folder))
 
+    def import_draft(self) -> None:
+        """把任意生成器写出的草稿接进来：能替换的替换成槽位，不能的点名。"""
+        if not self.project:
+            messagebox.showinfo("导入草稿", "先打开一个项目。")
+            return
+        source = filedialog.askopenfilename(
+            title="选择草稿（markdown）", filetypes=[("Markdown", "*.md"), ("所有文件", "*.*")])
+        if not source:
+            return
+        if not self.entries:
+            messagebox.showinfo("导入草稿", "清单还是空的：先扫描结果目录或手工添加数字。")
+            return
+        draft = pathlib.Path(source).read_text(encoding="utf-8")
+        findings = analyze(draft, self.entries, load_allowlist(str(self.project.allowlist)))
+        counts = summary(findings)
+
+        lines = []
+        for finding in findings:
+            if finding.kind == MATCHED:
+                spec = f".{finding.places}{'%' if finding.form == 'percent' else 'f'}"
+                lines.append(f"第 {finding.line} 行  {finding.token} → {{{{{finding.slot}:{spec}}}}}")
+            elif finding.kind == AMBIGUOUS:
+                lines.append(f"第 {finding.line} 行  {finding.token} 有歧义：{finding.reason}")
+            elif finding.kind == UNMATCHED:
+                lines.append(f"第 {finding.line} 行  {finding.token} 清单里没有")
+        lines.append("")
+        lines.append(f"可替换 {counts[MATCHED]} · 有歧义 {counts[AMBIGUOUS]} · 无出处 {counts[UNMATCHED]}")
+        self.issues_set("\n".join(lines))
+        self.tabs.select(2)
+
+        if counts[MATCHED] == 0:
+            messagebox.showinfo("导入草稿", "没有可以自动替换的数字，报告已写到「问题」页。")
+            return
+        if messagebox.askyesno(
+                "导入草稿", f"把 {counts[MATCHED]} 个数字替换成槽位并保存为 spec.md？\n"
+                            f"其余 {counts[UNMATCHED] + counts[AMBIGUOUS]} 个会保持原样等待处理。"):
+            rewritten = rewrite(draft, findings)
+            self.project.write_spec(rewritten)
+            self.editor.config(state="normal")
+            self.editor.delete("1.0", "end")
+            self.editor.insert("end", rewritten)
+            self.editor.edit_modified(False)
+            self.dirty = False
+            self.set_status(f"已导入草稿：替换 {counts[MATCHED]} 个数字")
+
     def open_project(self, project: Project) -> None:
         self.project = project
+        self.settings.last_project = str(project.root)
+        self.settings.add_recent(project.root)
+        self.settings.save()
+        self._refresh_recent()
+
         self.project_label.config(text=str(project.root))
+        text = project.read_spec()
+        draft = project.autosave
+        if draft.exists() and project.spec.exists() and draft.stat().st_mtime > project.spec.stat().st_mtime:
+            if messagebox.askyesno("恢复草稿", "发现比正文更新的自动保存草稿，要恢复吗？"):
+                text = draft.read_text(encoding="utf-8")
+                self.dirty = True
         self.editor.config(state="normal")
         self.editor.delete("1.0", "end")
-        self.editor.insert("end", project.read_spec())
+        self.editor.insert("end", text)
         self.editor.edit_modified(False)
-        self.dirty = False
         try:
             self.entries = project.read_entries()
         except ValueError as exc:
@@ -272,7 +407,7 @@ class Studio:
         self.preview_set("")
         self.issues_set("")
         self.set_status(f"已打开 {project.root}")
-        self._write_state()
+        LOG.info("open project %s", project.root)
 
     def save_spec(self) -> None:
         if not self.project:
@@ -280,6 +415,11 @@ class Studio:
         self.project.write_spec(self.editor.get("1.0", "end-1c"))
         self.dirty = False
         self.editor.edit_modified(False)
+        if self.project.autosave.exists():
+            try:
+                self.project.autosave.unlink()
+            except OSError:
+                pass
         self.set_status("正文已保存")
 
     def _on_modified(self, _event=None) -> None:
@@ -412,6 +552,7 @@ class Studio:
         self._save_if_dirty()
         self.build_button.config(state="disabled")
         self.verdict.config(text="正在构建…", fg=MUTED)
+        LOG.info("build start %s", self.project.root)
         threading.Thread(target=self._build_worker, daemon=True).start()
 
     def _build_worker(self) -> None:
@@ -424,6 +565,7 @@ class Studio:
             self.root.after(0, lambda: self._build_failed(f"正文里有清单中不存在的槽位：{names}"))
             return
         except Exception as exc:  # noqa: BLE001 - 直接展示给用户
+            LOG.exception("build failed")
             self.root.after(0, lambda: self._build_failed(str(exc)))
             return
         preview_path = project.build_dir / "paper.md"
@@ -461,17 +603,31 @@ class Studio:
             lines.append(f"  {source}")
         self.issues_set("\n".join(lines))
         self.preview_set(preview)
-        if verdict == "REJECT":
-            self.tabs.select(2)
-        else:
-            self.tabs.select(1)
+        self.tabs.select(2 if verdict == "REJECT" else 1)
         self.set_status(f"构建于 {record['built']} · 生成器提交 {record['generator']['commit']}")
+        LOG.info("build %s: %s", verdict, self.project.root)
 
     def open_output(self) -> None:
         if not self.project:
             return
         self.project.build_dir.mkdir(exist_ok=True)
         os.startfile(str(self.project.build_dir))
+
+    def open_docx(self) -> None:
+        if not self.project:
+            return
+        target = self.project.build_dir / "paper.docx"
+        if target.exists():
+            os.startfile(str(target))
+        else:
+            messagebox.showinfo("打开 docx", "还没有生成 paper.docx，先构建一次。")
+
+    def open_log(self) -> None:
+        setup_logging()
+        if LOG_FILE.exists():
+            os.startfile(str(LOG_FILE))
+        else:
+            messagebox.showinfo("日志", f"还没有日志：{LOG_FILE}")
 
     # -- 自检 ----------------------------------------------------------
 
@@ -484,6 +640,7 @@ class Studio:
         try:
             rows, summary = run_harness()
         except Exception as exc:  # noqa: BLE001
+            LOG.exception("harness failed")
             self.root.after(0, lambda: messagebox.showerror("自检失败", str(exc)))
             self.root.after(0, lambda: self.harness_button.config(state="normal"))
             return
@@ -526,11 +683,27 @@ class Studio:
     def set_status(self, text: str) -> None:
         self.status.config(text=f"{text}  ·  {datetime.datetime.now():%H:%M:%S}")
 
+    # -- 帮助 ----------------------------------------------------------
+
+    def show_help(self) -> None:
+        messagebox.showinfo(
+            "快捷键",
+            "Ctrl+N  新建项目\n"
+            "Ctrl+O  打开项目\n"
+            "Ctrl+S  保存正文\n"
+            "Ctrl+B  构建论文\n"
+            "Ctrl+ + / -  字号\n"
+            "F1      本页\n\n"
+            "正文里的数字写成槽位：{{名字}} 或 {{名字:.3f}}；\n"
+            "数字只能来自左侧的清单，否则构建会拒绝出稿。")
+
     def _about(self) -> None:
-        messagebox.showinfo(APP_NAME,
-                            f"{APP_NAME} {__version__}\n\n"
-                            "带闸门的论文编译器。\n"
-                            "每个小数都必须来自 manifest.json。")
+        messagebox.showinfo(
+            APP_NAME,
+            f"{APP_NAME} {__version__}\n\n"
+            "带闸门的论文编译器：每个小数都必须来自清单。\n"
+            f"日志：{LOG_FILE}\n"
+            f"设置：{APP_DIR}")
 
     def _on_close(self) -> None:
         if self.dirty:
@@ -539,7 +712,12 @@ class Studio:
                 return
             if answer:
                 self.save_spec()
-        self._write_state()
+        try:
+            self.settings.geometry = self.root.geometry()
+            self.settings.save()
+        except OSError:
+            pass
+        LOG.info("close")
         self.root.destroy()
 
 
@@ -562,9 +740,11 @@ def main() -> int:
         root.mainloop()
         return 0
     except Exception as exc:  # pythonw 没有控制台
-        log = pathlib.Path(os.environ.get("TEMP", ".")) / "claimforge-studio-error.txt"
-        log.write_text(f"{datetime.datetime.now()}\n{exc!r}\n", encoding="utf-8")
+        setup_logging()
+        LOG.exception("studio crashed")
+        log = APP_DIR / "studio-error.txt"
         try:
+            log.write_text(f"{datetime.datetime.now()}\n{exc!r}\n", encoding="utf-8")
             messagebox.showerror(APP_NAME, f"{exc}\n\n详情见 {log}")
         except Exception:
             pass

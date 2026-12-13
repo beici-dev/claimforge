@@ -130,6 +130,18 @@ point — a harness that only counts its wins is a marketing document.
 
 Which rule each case pins, and which cases changed a rule, is in [docs/calibration.md](docs/calibration.md).
 
+## Receiving a draft from another generator
+
+STORM, GPT-Researcher, PaperQA and the rest stop at a markdown report with typed numbers. `adopt`
+turns that report into a spec: every decimal becomes a slot when the manifest has exactly one match,
+and stays in place, named, when it does not.
+
+```console
+claimforge adopt report.md -m manifest.json --emit spec.md
+```
+
+See [docs/integrations.md](docs/integrations.md) for the contract and the licence of each project.
+
 The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
 [SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI
 gate. The cases live in `eval/cases.json`; adding one does not require touching the runner, and no

@@ -16,6 +16,18 @@ from .slots import MissingSlots
 CASES_PATH = pathlib.Path(__file__).resolve().parent.parent / "eval" / "cases.json"
 
 
+def _cases_path() -> pathlib.Path:
+    """In a frozen build the corpus travels beside the executable, not beside the package."""
+    import sys
+    if getattr(sys, "frozen", False):
+        base = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(sys.executable).parent))
+        return base / "eval" / "cases.json"
+    return CASES_PATH
+
+
+CASES_PATH = _cases_path()
+
+
 def load_cases(path: str | pathlib.Path | None = None) -> dict:
     return json.loads(pathlib.Path(path or CASES_PATH).read_text(encoding="utf-8"))
 

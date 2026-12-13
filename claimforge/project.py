@@ -9,7 +9,25 @@ import json
 import pathlib
 from dataclasses import dataclass
 
-from .manifest import Entry, as_json, load
+from .manifest import Entry, as_json, load, scan
+
+DEMO_CSV = """auc_random,auc_blocked,block_degrees,n
+0.917,0.877,1.0,65008
+"""
+
+DEMO_SPEC = """# 示例论文：三种留出
+
+> 由 claimforge 生成的示例项目。每个数字都来自 results/experiment.csv。
+
+## 摘要
+
+在 {{experiment.n}} 个样本上，随机交叉验证的 AUC 为 {{experiment.auc_random:.3f}}；
+按 {{experiment.block_degrees:.1f}} 度分块后的 AUC 为 {{experiment.auc_blocked:.3f}}。
+
+## 方法
+
+一个模型，三种评估。分块分数是头条，随机分数放在旁边，让读者看出划分方式值多少。
+"""
 
 SPEC_TEMPLATE = """# 未命名论文
 
@@ -62,6 +80,18 @@ class Project:
     @property
     def build_dir(self) -> pathlib.Path:
         return self.root / "build"
+
+    @property
+    def autosave(self) -> pathlib.Path:
+        return self.root / "spec.autosave.md"
+
+    @classmethod
+    def create_demo(cls, root: str | pathlib.Path) -> "Project":
+        project = cls.create(root)
+        (project.results / "experiment.csv").write_text(DEMO_CSV, encoding="utf-8")
+        project.write_entries(scan(project.results))
+        project.write_spec(DEMO_SPEC)
+        return project
 
     # -- lifecycle -----------------------------------------------------
 
