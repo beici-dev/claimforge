@@ -142,6 +142,19 @@ claimforge adopt report.md -m manifest.json --emit spec.md
 
 See [docs/integrations.md](docs/integrations.md) for the contract and the licence of each project.
 
+## OpenCode plugin (recommended shell)
+
+OpenCode is MIT and already has the mature shell: sessions, models, permissions, command palette,
+desktop app. `integrations/opencode/` registers claimforge as tools inside it — `claimforge_build`,
+`claimforge_scan`, `claimforge_adopt`, `claimforge_audit`, `claimforge_harness` — plus a `/paper`
+command that states the numbers-are-slots discipline before the agent starts.
+
+```powershell
+cmd /c mklink /J "$env:USERPROFILE\.config\opencode\plugins\claimforge" "D:\claimforge\integrations\opencode"
+```
+
+See [integrations/opencode/README.md](integrations/opencode/README.md).
+
 The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
 [SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI
 gate. The cases live in `eval/cases.json`; adding one does not require touching the runner, and no
