@@ -51,6 +51,13 @@ RULE_ZH = {
     "symmetric_interval": "区间被写成 ±",
     "MissingSlots": "槽位缺失",
 }
+RULE_DETAIL_ZH = {
+    "unexplained_number": "这个小数不在清单里，也没有列入允许清单",
+    "unpaired_random_score": "报告了随机划分，但全文没有分块或分组分数，读者无法判断这是哪一种协议",
+    "gap_without_block_size": "给出两个分数的差距，但没写分块大小（度或公里）",
+    "locatability_without_grid": "引用了可定位性指数，但没说明它依赖的网格",
+    "symmetric_interval": "有界分数用 ± 表示，应改写为 [下界, 上界]",
+}
 SEVERITY_ZH = {"REJECT": "拒绝", "WARN": "警告"}
 
 
@@ -444,7 +451,8 @@ class Studio:
         for issue in record["issues"]:
             rule = RULE_ZH.get(issue["rule"], issue["rule"])
             severity = SEVERITY_ZH.get(issue["severity"], issue["severity"])
-            lines.append(f"[{severity}] {rule}（第 {issue['line']} 行）\n    {issue['detail']}")
+            detail = RULE_DETAIL_ZH.get(issue["rule"], issue["detail"])
+            lines.append(f"[{severity}] {rule}（第 {issue['line']} 行）\n    {detail}")
         if not lines:
             lines.append("没有触发任何规则。")
         lines.append("")
