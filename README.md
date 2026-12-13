@@ -157,18 +157,22 @@ claimforge forge stage . PAPER_DRAFT   # refused without PASS or WARN
 
 Stages from `PAPER_OUTLINE` onward are gated. See [docs/forge.md](docs/forge.md).
 
-## OpenCode plugin (recommended shell)
+## OpenCode plugin (the client)
 
 OpenCode is MIT and already has the mature shell: sessions, models, permissions, command palette,
-desktop app. `integrations/opencode/` registers claimforge as tools inside it — `claimforge_build`,
-`claimforge_scan`, `claimforge_adopt`, `claimforge_audit`, `claimforge_harness` — plus a `/paper`
-command that states the numbers-are-slots discipline before the agent starts.
+desktop app. `integrations/opencode/` adds claimforge to it — nine tools, a `/paper` command, and a
+primary agent named `paper` (论文代理). It adds only; every built-in agent, command and tool stays.
 
 ```powershell
 cmd /c mklink /J "$env:USERPROFILE\.config\opencode\plugins\claimforge" "<local-path>"
 ```
 
+Then open OpenCode, switch to the **论文** agent, and type what you want written.
+
 See [integrations/opencode/README.md](integrations/opencode/README.md).
+
+The Tk application in `app/studio.py` is kept as a legacy offline client; it is no longer the
+primary surface.
 
 The shape follows MIT-licensed harnesses of the same kind ([lm-evaluation-harness],
 [SWE-bench], [promptfoo]): a case corpus, a runner, a per-case scorecard, an aggregate, and a CI

@@ -22,6 +22,21 @@ Plus a `/paper` command that states the discipline before the agent starts: numb
 build verdict is the only success signal, and a REJECT is fixed by changing the slot or the
 manifest — never by editing the number.
 
+It also registers a **primary agent** named `paper` (论文代理). OpenCode's own agents, commands,
+tools, models, sessions and desktop UI are untouched: the plugin only adds.
+
+## Use it
+
+1. Open OpenCode (desktop or terminal).
+2. Switch the agent to **论文** (`paper`).
+3. Type the paper you want, in one sentence.
+
+That is the whole flow: the agent reads `results/`, writes `spec.md`, and calls
+`claimforge_build`; the gate decides whether the stage may close.
+
+If the agent does not appear in a running session, run `/reload` once — plugin files are watched,
+but a session holds the registry it started with.
+
 ## Install
 
 The plugin is loaded from the global plugins directory. Point it at this folder:
