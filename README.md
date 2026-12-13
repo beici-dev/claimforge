@@ -115,11 +115,14 @@ false rejects (accept cases):    0/11
 known misses (recorded, not failures): 3
 ```
 
-There is also a window, `app/harness_app.py`, with the same rows, a details pane and a Run button:
+There is also a desktop client, `app/studio.py`, with the same rows, a details pane, the paper
+editor, the number table, the build verdict and the harness in one window:
 
 ```console
-python app/harness_app.py
+python app/studio.py
 ```
+
+The interface is Chinese: 正文 / 预览 / 问题 / 自检.
 
 The known misses are the integer cases and the allow-list: `65008` changed to `65009`, a year, and a
 wrong derivation excused by hand all still compile. Recording them as expected outcomes is the
