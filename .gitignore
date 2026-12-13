@@ -5,3 +5,6 @@ build/
 dist/
 .venv/
 .pytest_cache/
+
+# PyInstaller
+*.spec
