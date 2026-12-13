@@ -153,7 +153,7 @@ code was copied.
 
 ## Status
 
-v1.0.0 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
+v1.1.0 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
 harness with a window and a badge, CI on 3.10–3.12.
 
 Known limits, in order of how much they matter:
@@ -165,4 +165,6 @@ Known limits, in order of how much they matter:
 
 ## Licence
 
-Apache-2.0.
+AGPL-3.0-or-later from v1.1.0. Releases up to v1.0.x stay Apache-2.0; that text is kept in
+`LICENSE-APACHE-2.0`. A commercial licence without the AGPL network clause is available — see
+[LICENSING.md](LICENSING.md).
