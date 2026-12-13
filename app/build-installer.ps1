@@ -33,7 +33,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "ISCC exit $LASTEXITCODE" }
 
   # 3. optional signing (needs a real code-signing certificate)
-  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-1.1.0-setup.exe')
+  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-1.2.0-setup.exe')
   if ($CertificateThumbprint) {
     $cert = Get-ChildItem "Cert:\CurrentUser\My\$CertificateThumbprint" -ErrorAction Stop
     foreach ($target in $targets) {

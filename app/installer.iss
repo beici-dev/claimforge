@@ -2,7 +2,7 @@
 ; Build: powershell -NoProfile -File app\build-installer.ps1
 
 #define AppName "claimforge 论文工作台"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #define AppPublisher "beici-dev"
 #define AppExe "claimforge-studio.exe"
 

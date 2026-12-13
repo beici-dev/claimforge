@@ -6,4 +6,4 @@ slot bound to a file, and the build fails when a number has no source. This pack
 binding, the number audit, the claim audit and the renderer.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
