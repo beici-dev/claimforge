@@ -17,7 +17,7 @@ try {
   & .\.venv\Scripts\pyinstaller.exe `
       --noconfirm --onefile --windowed --name claimforge-studio `
       --paths . --collect-submodules claimforge `
-      --add-data "eval/cases.json;eval" `
+      --add-data "eval/cases.json;eval" --icon app\icon.ico `
       --version-file app\version_info.txt `
       app\studio.py
   if ($LASTEXITCODE -ne 0) { throw "pyinstaller exit $LASTEXITCODE" }
@@ -33,7 +33,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "ISCC exit $LASTEXITCODE" }
 
   # 3. optional signing (needs a real code-signing certificate)
-  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-1.2.0-setup.exe')
+  $targets = @('dist\claimforge-studio.exe', 'dist\claimforge-studio-1.2.1-setup.exe')
   if ($CertificateThumbprint) {
     $cert = Get-ChildItem "Cert:\CurrentUser\My\$CertificateThumbprint" -ErrorAction Stop
     foreach ($target in $targets) {
