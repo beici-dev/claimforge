@@ -12,6 +12,8 @@ ENTRIES = {"auc": Entry(0.917, "e.csv:auc")}
 def test_heading_numbers_are_section_labels_not_measurements():
     assert "3.3" not in strip_non_results("### 3.3 Bias\n")
     assert "4.1" not in strip_non_results("## 4.1 Results\n")
+    assert "5.6" not in strip_non_results("见 5.6 节\n")
+    assert "4.12" not in strip_non_results("§4.12 shows it\n")
 
 
 def test_a_slot_rendered_number_is_bound():

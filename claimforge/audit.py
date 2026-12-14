@@ -22,6 +22,9 @@ _NON_RESULT = (
     re.compile(r"\b(?:Table|Figure) \d+"),
     # Markdown heading numbers ("### 3.3 ...") are section labels, not measurements.
     re.compile(r"(?m)^[ \t]*#{1,6}[ \t]*\d+(?:\.\d+)*"),
+    # Cross-references in prose: "见 5.6 节", "§4.12".
+    re.compile(r"\d+(?:\.\d+)+(?=[ \t]*节)"),
+    re.compile(r"§\s*\d+(?:\.\d+)*"),
 )
 
 
