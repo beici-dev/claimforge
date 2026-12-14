@@ -97,6 +97,7 @@ def main(argv: list[str] | None = None) -> int:
                 print()
                 print(f"可替换 {counts[MATCHED]} · 有歧义 {counts[AMBIGUOUS]} · "
                       f"无出处 {counts[UNMATCHED]}")
+                print("注意：匹配按数值，不按语义；emit 前逐条确认槽位是否指同一件事。")
             if args.emit:
                 pathlib.Path(args.emit).write_text(rewrite(draft, findings), encoding="utf-8")
                 print(f"-> {args.emit}")

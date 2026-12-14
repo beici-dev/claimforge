@@ -152,7 +152,7 @@ See [docs/integrations.md](docs/integrations.md) for the contract and the licenc
 
 ## Pipeline (forge): process inside, gate outside
 
-`claimforge forge` lays out a 25-stage research pipeline in the shape AutoPaperBot (MIT) describes,
+`claimforge forge` lays out a 26-stage research pipeline in the shape AutoPaperBot (MIT) describes,
 and refuses to close a writing stage while the manuscript contains a decimal that no result file
 supports.
 
