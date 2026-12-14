@@ -31,7 +31,10 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(f"detection (reject cases caught): {summary['detected']}/{summary['reject']}")
         print(f"false rejects (accept cases):    {summary['false_rejects']}/{summary['accept']}")
+        print(f"warnings handled (warn cases):   {summary['warn_ok']}/{summary['warn']}")
         print(f"known misses (recorded, not failures): {summary['known_misses']}")
+        print(f"total: {summary['reject']} reject + {summary['accept']} accept + "
+              f"{summary['warn']} warn + {summary['known_misses']} known-miss = {summary['cases']} cases")
         for row in rows:
             if row["status"] == "FAIL":
                 print(f"  FAIL {row['name']}: expected {row['expected']}, got {row['actual']}")

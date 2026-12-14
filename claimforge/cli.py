@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             from . import forge as forge_module
             if args.forge_command == "init":
                 path = forge_module.init_project(args.directory)
-                print(f"-> {path}（25 个阶段，见 PIPELINE.md）")
+                print(f"-> {path}（26 个阶段，见 PIPELINE.md）")
                 return 0
             if args.forge_command == "check":
                 record = forge_module.check(args.directory, key=args.key)

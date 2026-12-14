@@ -92,6 +92,7 @@ def run(corpus: dict | None = None) -> tuple[list[dict], dict]:
 
     reject = [r for r in rows if r["group"] == "reject"]
     accept = [r for r in rows if r["group"] == "accept"]
+    warn = [r for r in rows if r["group"] == "warn"]
     known = [r for r in rows if r["status"] == "known miss"]
     summary = {
         "cases": len(rows),
@@ -100,6 +101,8 @@ def run(corpus: dict | None = None) -> tuple[list[dict], dict]:
         "reject": len(reject),
         "false_rejects": sum(1 for r in accept if r["status"] != "ok"),
         "accept": len(accept),
+        "warn_ok": sum(1 for r in warn if r["status"] == "ok"),
+        "warn": len(warn),
         "known_misses": len(known),
         "verdict": "PASS" if all(r["status"] != "FAIL" for r in rows) else "FAIL",
     }

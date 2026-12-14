@@ -38,7 +38,7 @@ GATED = {stage for _, _, group in STAGES for stage, gate in group if gate}
 
 PIPELINE = """# 研究流水线（流程在内，闸门在外）
 
-九个阶段组、二十五个阶段，形状取自 AutoPaperBot（MIT），闸门由 claimforge 提供。
+九个阶段组、二十六个阶段，形状取自 AutoPaperBot（MIT），闸门由 claimforge 提供。
 
 | 组 | 阶段 | 是否过闸 |
 |---|---|---|

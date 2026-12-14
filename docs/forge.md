@@ -2,7 +2,7 @@
 
 `claimforge forge` 把两种东西拼在一起：
 
-- **内**：25 个阶段、9 个阶段组的科研流程。形状取自 [AutoPaperBot](https://github.com/ouyangyipeng/AutoPaperBot)（MIT），
+- **内**：26 个阶段、9 个阶段组的科研流程。形状取自 [AutoPaperBot](https://github.com/ouyangyipeng/AutoPaperBot)（MIT），
   它是提示词驱动的；这里把阶段落成可执行的状态机。
 - **外**：claimforge 的闸门。稿件里任何一个没有出处的小数，都会让阶段**无法关闭**。
 

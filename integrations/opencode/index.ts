@@ -125,7 +125,7 @@ export default Plugin.define({
       editor.add({
         name: "harness",
         description:
-          "Run the 25-case harness that scores the gate itself: detection of bad papers, false rejects of good ones, and the known misses it does not catch.",
+          "Run the 26-case harness that scores the gate itself: detection of bad papers, false rejects of good ones, warn handling, and the known misses it does not catch.",
         input: {
           type: "object",
           properties: { json: { type: "boolean", description: "Return the machine-readable scorecard." } },
