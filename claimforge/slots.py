@@ -19,6 +19,8 @@ class SlotUse:
     name: str
     line: int
     rendered: str
+    start: int = 0
+    end: int = 0
 
 
 class MissingSlots(ValueError):
@@ -28,16 +30,29 @@ class MissingSlots(ValueError):
 
 
 def render(text: str, entries: dict[str, Entry]) -> tuple[str, list[SlotUse]]:
-    """Replace every slot, and fail loudly if a name is not in the manifest."""
+    """Replace every slot, and fail loudly if a name is not in the manifest.
+
+    Positions are recorded so the audit can tell a number that came from a slot from one that was
+    typed and merely happens to equal a stored value.
+    """
     used: list[SlotUse] = []
     missing: list[str] = []
+    out: list[str] = []
+    cursor = 0
+    length = 0
 
-    def substitute(match: re.Match[str]) -> str:
+    for match in SLOT.finditer(text):
+        literal = text[cursor:match.start()]
+        out.append(literal)
+        length += len(literal)
         name, spec = match.group(1), match.group(2)
         entry = entries.get(name)
         if entry is None:
             missing.append(name)
-            return match.group(0)
+            out.append(match.group(0))
+            length += len(match.group(0))
+            cursor = match.end()
+            continue
         value = entry.value
         if spec:
             if "d" in spec and not entry.is_integer:
@@ -47,13 +62,17 @@ def render(text: str, entries: dict[str, Entry]) -> tuple[str, list[SlotUse]]:
             rendered = str(int(value))
         else:
             rendered = str(value)
-        used.append(SlotUse(name, text.count("\n", 0, match.start()) + 1, rendered))
-        return rendered
+        out.append(rendered)
+        used.append(SlotUse(name, text.count("\n", 0, match.start()) + 1, rendered,
+                            length, length + len(rendered)))
+        length += len(rendered)
+        cursor = match.end()
 
-    rendered = SLOT.sub(substitute, text)
+    out.append(text[cursor:])
+    rendered_text = "".join(out)
     if missing:
         raise MissingSlots(sorted(set(missing)))
-    return rendered, used
+    return rendered_text, used
 
 
 def referenced(text: str) -> set[str]:

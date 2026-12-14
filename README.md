@@ -58,15 +58,23 @@ from the same call and cannot drift apart.
 
 ## What it guarantees, and what it does not
 
-| Guaranteed | Not guaranteed |
+There are two entry points, and only one of them knows how a number was produced. `build` renders a
+spec: it records which slot produced which character range, so a decimal that merely equals a stored
+value is still rejected as unbound. `audit` inspects a paper rendered elsewhere (a journal build, a
+hand-edited draft): with no slot record it can only check that each decimal equals a stored value at
+the stated precision. The binding guarantee below is a `build` guarantee, not an `audit` one.
+
+| Guaranteed by `build` | Not guaranteed |
 |---|---|
-| Every decimal in the output exists in the manifest, at the precision written | That the number is *correct* — only that it is *stored* |
+| Every decimal in the output was rendered by a named slot, or allow-listed with a reason | That the number is *correct* — only that it is *stored* |
+| A value that merely equals a stored number is rejected as unbound | The same distinction in `audit`, which has no slot record and falls back to value matching |
 | A missing slot fails the build before rendering | That integers are checked (years, counts and "25 km" would make that noisy) |
 | A rejected build emits no `paper.md` and no `paper.docx` | That the prose is good, or the method sound |
 | The verdict, sources and generator commit ship beside the paper | That a journal will accept the result |
+| `adopt` names every binding it makes, and leaves ambiguous numbers untouched | That a unique value match is a unique *meaning* — `0.85` in prose can equal an unrelated stored result |
 
-The honest summary: this proves **provenance**, not **truth**. It is the difference between "the
-number is in the file" and "the file is right".
+The honest summary: this proves **provenance**, not **truth**. It is the difference between "a slot
+rendered this number" and "the number is right".
 
 ## The claim audit
 
@@ -110,7 +118,7 @@ and rule it should. It reports three numbers: how many reject cases were caught,
 papers were turned away, and how many failures the gate is known not to catch.
 
 ```
-detection (reject cases caught): 8/8
+detection (reject cases caught): 9/9
 false rejects (accept cases):    0/11
 known misses (recorded, not failures): 3
 ```
@@ -185,7 +193,7 @@ code was copied.
 
 ## Status
 
-v1.3.0 — decimals, the spatial claim profile, docx with a verdict stamp, 38 tests, a 25-case
+v1.3.0 — decimals, the spatial claim profile, docx with a verdict stamp, 57 tests, a 26-case
 harness with a window and a badge, CI on 3.10–3.12.
 
 Known limits, in order of how much they matter:

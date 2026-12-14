@@ -64,6 +64,32 @@ def load_allowlist(path: str | None) -> dict[str, str]:
     return allowed
 
 
+def audit_binding(text: str, spans: list[tuple[int, int]],
+                  allowlist: dict[str, str] | None = None) -> tuple[list[Issue], int]:
+    """Every decimal must sit inside text a slot produced.
+
+    The value audit answers "does this number exist in a result file". That is weaker than it looks:
+    an unrelated column can hold the same number by coincidence. This audit answers the question that
+    matters — "did a named slot render this, and which one".
+    """
+    allowlist = allowlist or {}
+    stripped = strip_non_results(text)
+    issues: list[Issue] = []
+    checked = 0
+    for match in DECIMAL.finditer(stripped):
+        token = match.group(1)
+        checked += 1
+        if token in allowlist:
+            continue
+        if any(start <= match.start() and match.end() <= end for start, end in spans):
+            continue
+        line = text.count("\n", 0, match.start()) + 1
+        issues.append(Issue("unbound_number", "REJECT", line,
+                            f"{token} is not rendered by any slot; a coincidental match elsewhere "
+                            "is not provenance"))
+    return issues, checked
+
+
 def audit_numbers(text: str, entries: dict[str, Entry], allowlist: dict[str, str] | None = None) -> tuple[list[Issue], int]:
     allowlist = allowlist or {}
     digits = known_digits(entries)

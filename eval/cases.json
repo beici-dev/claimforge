@@ -148,7 +148,14 @@
       "name": "temperature_tolerance_not_a_score",
       "group": "accept",
       "spec": "# A test paper\n\nSamples were measured to ± 0.02 °C. Grouped folds on {{block:.1f}}-degree blocks give AUC {{auc.blocked:.3f}}.\n",
+      "allowlist": "0.02  # measurement tolerance in degrees Celsius, a parameter not a result\n",
       "expect": {"verdict": "PASS", "rules": []}
+    },
+    {
+      "name": "literal_that_matches_a_value",
+      "group": "reject",
+      "spec": "# Note\n\nThe AUC was 0.917.\n",
+      "expect": {"verdict": "REJECT", "rules": ["unbound_number"]}
     },
     {
       "name": "integer_edit_passes",

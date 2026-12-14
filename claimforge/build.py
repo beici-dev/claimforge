@@ -12,7 +12,7 @@ import pathlib
 import subprocess
 
 from . import __version__
-from .audit import Issue, audit_numbers, load_allowlist
+from .audit import Issue, audit_binding, audit_numbers, load_allowlist
 from .claims import audit_claims
 from .manifest import Entry, load
 from .slots import SlotUse, render
@@ -43,8 +43,10 @@ def build(spec: str | pathlib.Path,
     text, used = render(source, entries)
 
     number_issues, checked = audit_numbers(text, entries, load_allowlist(allowlist))
+    binding_issues, _ = audit_binding(text, [(u.start, u.end) for u in used],
+                                       load_allowlist(allowlist))
     claim_issues, claim_checks = audit_claims(text)
-    issues = number_issues + claim_issues
+    issues = number_issues + binding_issues + claim_issues
     verdict = _verdict(issues)
 
     out = pathlib.Path(out_dir)
