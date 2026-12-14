@@ -2,11 +2,16 @@
 """Binding: a number must be rendered by a slot, not merely equal a stored value."""
 from __future__ import annotations
 
-from claimforge.audit import audit_binding
+from claimforge.audit import audit_binding, strip_non_results
 from claimforge.manifest import Entry
 from claimforge.slots import render
 
 ENTRIES = {"auc": Entry(0.917, "e.csv:auc")}
+
+
+def test_heading_numbers_are_section_labels_not_measurements():
+    assert "3.3" not in strip_non_results("### 3.3 Bias\n")
+    assert "4.1" not in strip_non_results("## 4.1 Results\n")
 
 
 def test_a_slot_rendered_number_is_bound():

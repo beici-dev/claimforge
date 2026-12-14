@@ -20,6 +20,8 @@ _NON_RESULT = (
     re.compile(r"10\.\d{4,}/\S+"),
     re.compile(r"\bSection \d+(?:\.\d+)*"),
     re.compile(r"\b(?:Table|Figure) \d+"),
+    # Markdown heading numbers ("### 3.3 ...") are section labels, not measurements.
+    re.compile(r"(?m)^[ \t]*#{1,6}[ \t]*\d+(?:\.\d+)*"),
 )
 
 
