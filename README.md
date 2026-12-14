@@ -3,8 +3,9 @@
 [![verify](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml/badge.svg)](https://github.com/beici-dev/claimforge/actions/workflows/verify.yml)
 [![harness](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/beici-dev/claimforge/badges/harness.json)](https://github.com/beici-dev/claimforge/blob/main/docs/calibration.md)
 
-A paper compiler with a gate. A spec may only speak through a manifest of result files, and the
-build refuses to emit a paper when a decimal has no source.
+A manuscript binder with a gate. A spec may only speak through a manifest of result files: each
+number is rendered by a named slot, and the build refuses to emit a paper when a decimal has no
+source or was typed in by hand.
 
 ```console
 $ claimforge build examples/demo/spec.md -m examples/demo/manifest.json -o build/demo
