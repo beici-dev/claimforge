@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """forge: the research pipeline with claimforge as its exit gate.
 
-The process is a 25-stage plan in nine groups, in the shape AutoPaperBot (MIT) describes: define,
+The process is a 26-stage plan in nine groups, in the shape AutoPaperBot (MIT) describes: define,
 find, synthesise, design, run, analyse, write, package, review. The gate is claimforge: a stage
 cannot be marked done while the manuscript contains a decimal that no result file supports.
 

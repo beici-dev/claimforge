@@ -166,7 +166,7 @@ export default Plugin.define({
       editor.add({
         name: "forge_init",
         description:
-          "Lay out the 25-stage research pipeline in a directory: plans/, results/, docs/, paper/, pipeline/, plus PIPELINE.md and the manifest.",
+          "Lay out the 26-stage research pipeline in a directory: plans/, results/, docs/, paper/, pipeline/, plus PIPELINE.md and the manifest.",
         input: {
           type: "object",
           properties: { directory: { type: "string" } },
