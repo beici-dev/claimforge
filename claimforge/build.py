@@ -64,7 +64,8 @@ def build(spec: str | pathlib.Path,
         if docx:
             from . import render as renderer
             if renderer.available():
-                renderer.to_docx(text, str(out / "paper.docx"), stamp)
+                renderer.to_docx(text, str(out / "paper.docx"), stamp,
+                                 base=pathlib.Path(spec).resolve().parent)
 
     record = {
         "verdict": verdict,
