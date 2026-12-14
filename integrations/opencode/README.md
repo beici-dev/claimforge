@@ -42,13 +42,18 @@ but a session holds the registry it started with.
 The plugin is loaded from the global plugins directory. Point it at this folder:
 
 ```powershell
-# where OpenCode looks
+# where OpenCode looks for plugins
 $target = "$env:USERPROFILE\.config\opencode\plugins\claimforge"
 # remove an old copy first, then link this folder (one source of truth)
 cmd /c mklink /J "$target" "D:\claimforge\integrations\opencode"
+
+# the agent is a Markdown file, hot-reloaded by OpenCode
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\opencode\agents" | Out-Null
+Copy-Item "D:\claimforge\integrations\opencode\agents\paper.md" "$env:USERPROFILE\.config\opencode\agents\paper.md" -Force
 ```
 
-Config changes and plugin files reload live; use `/reload` if a tool does not appear.
+The agent appears in `/agents` as **论文**. Its id is `论文`, so a one-shot run is
+`opencode run --agent 论文 "…"`.
 
 ## Paths
 
