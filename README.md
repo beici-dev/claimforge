@@ -29,7 +29,7 @@ normal toolchain notices.
 
 **It is ambiguous.** On spatially autocorrelated data one run supports several defensible scores
 depending on how the split was drawn. Reporting one of them, without saying which protocol produced
-it, leaves the reader unable to tell 0.931 from 0.881 — both correct, both "the AUC".
+it, leaves the reader unable to tell 0.922 from 0.876 — both correct, both "the AUC".
 
 `claimforge` treats both as build errors.
 
