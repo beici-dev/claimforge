@@ -19,6 +19,10 @@ $ claimforge build examples/demo/spec.md -m examples/demo/manifest.json -o build
 Change one digit by hand and the same command writes `paper.rejected.md` instead of `paper.md`, and
 exits non-zero.
 
+![Figure 1. The claimforge number-provenance gate.](docs/overview.png)
+
+*Figure 1. The claimforge build gate: slots from the spec are bound to a manifest of stored results, rendered at the stated precision, and audited for numeric provenance and spatial claims. A rejected build emits no paper. The gate proves provenance, not truth.*
+
 ## The problem
 
 Two failure modes make a published number impossible to check after the fact.
