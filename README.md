@@ -177,7 +177,7 @@ desktop app. `integrations/opencode/` adds claimforge to it — nine tools, a `/
 primary agent named `paper` (论文代理). It adds only; every built-in agent, command and tool stays.
 
 ```powershell
-cmd /c mklink /J "$env:USERPROFILE\.config\opencode\plugins\claimforge" "<local-path>"
+cmd /c mklink /J "$env:USERPROFILE\.config\opencode\plugins\claimforge" "$env:USERPROFILE\claimforge\integrations\opencode"
 ```
 
 Then open OpenCode, switch to the **论文** agent, and type what you want written.

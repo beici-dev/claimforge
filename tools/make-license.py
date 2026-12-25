@@ -14,11 +14,12 @@ import datetime
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 
 DEFAULT_KEY = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "claimforge-keys" / "private.pem"
-OPENSSL = pathlib.Path(r"openssl")
+OPENSSL = pathlib.Path(os.environ.get("OPENSSL") or shutil.which("openssl") or "openssl")
 
 
 def main() -> int:

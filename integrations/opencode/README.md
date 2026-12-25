@@ -45,11 +45,12 @@ The plugin is loaded from the global plugins directory. Point it at this folder:
 # where OpenCode looks for plugins
 $target = "$env:USERPROFILE\.config\opencode\plugins\claimforge"
 # remove an old copy first, then link this folder (one source of truth)
-cmd /c mklink /J "$target" "<local-path>"
+$repo = "$env:USERPROFILE\claimforge"  # adjust if the repository is elsewhere
+cmd /c mklink /J "$target" "$repo\integrations\opencode"
 
 # the agent is a Markdown file, hot-reloaded by OpenCode
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\opencode\agents" | Out-Null
-Copy-Item "<local-path>" "$env:USERPROFILE\.config\opencode\agents\paper.md" -Force
+Copy-Item "$repo\integrations\opencode\agents\paper.md" "$env:USERPROFILE\.config\opencode\agents\paper.md" -Force
 ```
 
 The agent appears in `/agents` as **论文**. Its id is `论文`, so a one-shot run is
@@ -59,7 +60,7 @@ The agent appears in `/agents` as **论文**. Its id is `论文`, so a one-shot 
 
 | variable | default | meaning |
 |---|---|---|
-| `CLAIMFORGE_HOME` | `<local-path>` | repository root; the harness runs `eval/run.py` here |
+| `CLAIMFORGE_HOME` | `%USERPROFILE%\claimforge` | repository root; the harness runs `eval/run.py` here |
 | `CLAIMFORGE_CLI` | `<home>\.venv\Scripts\claimforge.exe` | the CLI the tools call |
 | `CLAIMFORGE_PYTHON` | `<home>\.venv\Scripts\python.exe` | interpreter for the harness |
 

@@ -10,11 +10,12 @@ import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { existsSync } from "node:fs"
+import { homedir } from "node:os"
 import path from "node:path"
 
 const run = promisify(execFile)
 
-const CLAIMFORGE_HOME = process.env.CLAIMFORGE_HOME ?? "<local-path>"
+const CLAIMFORGE_HOME = process.env.CLAIMFORGE_HOME ?? path.join(homedir(), "claimforge")
 const PYTHON = process.env.CLAIMFORGE_PYTHON ?? path.join(CLAIMFORGE_HOME, ".venv", "Scripts", "python.exe")
 const CLI = process.env.CLAIMFORGE_CLI ?? path.join(CLAIMFORGE_HOME, ".venv", "Scripts", "claimforge.exe")
 
